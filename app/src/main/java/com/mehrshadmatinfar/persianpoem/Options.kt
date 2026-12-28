@@ -1,0 +1,182 @@
+package com.mehrshadmatinfar.persianpoem
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import kotlinx.coroutines.*
+
+@Composable
+fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 54.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Label(label, 15, mod = Modifier.weight(1f))
+        Switch(on, set)
+    }
+}
+
+@Composable
+fun ReaderModel.ReadingControls() {
+    val s = settings
+    ChoiceRow(listOf(tr("نسخ", "Naskh"), tr("وزیرمتن", "Vazirmatn")), s.font) {
+        change(s.copy(font = it))
+    }
+    Label(
+        "به نام خداوند جان و خرد",
+        s.size,
+        cs.primary,
+        mod = Modifier.fillMaxWidth(),
+        center = true,
+        font = if (s.font == 0) Naskh else Vazir,
+    )
+    Label(tr("اندازهٔ قلم  ·  ", "Text size  ·  ") + num(s.size), 14)
+    Slider(
+        s.size.toFloat(),
+        { change(s.copy(size = it.toInt())) },
+        valueRange = 14f..34f,
+        steps = 19,
+    )
+    Label(tr("فاصلهٔ ابیات  ·  ", "Verse spacing  ·  ") + num(s.gap), 14)
+    Slider(s.gap.toFloat(), { change(s.copy(gap = it.toInt())) }, valueRange = 4f..36f, steps = 15)
+    Toggle(tr("شمارهٔ ابیات", "Verse numbers"), s.numbers) { change(s.copy(numbers = it)) }
+    Toggle(tr("مصرع‌ها کنار هم", "Side by side"), s.paired) { change(s.copy(paired = it)) }
+    Toggle(tr("روشن ماندن صفحه هنگام مطالعه", "Keep screen awake"), s.keep) {
+        change(s.copy(keep = it))
+    }
+}
+
+@Composable
+fun ReaderModel.Options() {
+    var confirm by remember { mutableStateOf(false) }
+    val s = settings
+    Feed {
+        item { Section(tr("ظاهر برنامه", "Appearance")) }
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
+            ) {
+                ChoiceRow(
+                    if (s.en) listOf("System", "Light", "Dark", "Black", "Sepia")
+                    else listOf("سیستم", "روشن", "تاریک", "مشکی", "کاغذی"),
+                    s.theme,
+                ) {
+                    change(s.copy(theme = it))
+                }
+                ChoiceRow(listOf("فارسی", "English"), if (s.en) 1 else 0) {
+                    change(s.copy(en = it == 1))
+                }
+                Toggle(tr("پویانمایی فال حافظ", "Animate the Divan"), s.motion) {
+                    change(s.copy(motion = it))
+                }
+            }
+        }
+        item { Section(tr("مطالعه", "Reading")) }
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
+            ) {
+                ReadingControls()
+            }
+        }
+        item { Section(tr("مدیریت", "Manage")) }
+        item {
+            RowButton(tr("مدیریت دانلودها", "Manage downloads"), icon = Icons.Outlined.Download) {
+                open(Tab.Downloads)
+            }
+        }
+        item {
+            RowButton(tr("پاک کردن تاریخچه", "Clear history"), icon = Icons.Outlined.History) {
+                confirm = true
+            }
+        }
+        item {
+            RowButton(
+                tr("درباره و مجوزها", "About & licenses"),
+                "Persian Poem · 0.1.0",
+                Icons.Outlined.Info,
+            ) {
+                open(Tab.Credits)
+            }
+        }
+    }
+    if (confirm)
+        Confirm(
+            tr("تاریخچهٔ مطالعه و فال‌ها حذف شود؟", "Clear reading and fortune history?"),
+            { confirm = false },
+        ) {
+            clearHistory()
+            confirm = false
+        }
+}
+
+@Composable
+fun ReaderModel.Credits() {
+    val ctx = LocalContext.current
+    var license by rememberSaveable { mutableStateOf("") }
+    Feed {
+        item { Section("Persian Poem   ·   0.1.0") }
+        item {
+            Label(
+                tr(
+                    "اثر مهرشاد متین‌فر • رایگان و بدون تبلیغات\nهمهٔ اطلاعات روی همین دستگاه ذخیره می‌شوند. فقط با درخواست دریافت مجموعه، برنامه به گیت‌هاب متصل می‌شود.",
+                    "Mehrshad Matinfar • Always free and ad-free. Your reading data stays on this device. Only explicit collection downloads connect to GitHub.",
+                )
+            )
+        }
+        item {
+            Label(
+                tr(
+                    "اشعار، زندگی‌نامه‌ها و خلاصه‌ها از گنجور آمده‌اند. گزینش آثار، گروه‌بندی مصرع‌ها و ایجاد نمایهٔ جست‌وجو در این پروژه انجام شده است. خلاصه‌ها تفسیر ادبی‌اند و جنبهٔ پیش‌گویی ندارند.",
+                    "Poetry, biographies and summaries from Ganjoor. We selected works, grouped lines and indexed the text. Summaries are literary commentary.",
+                )
+            )
+        }
+        item {
+            Label(
+                "ganjoor.net  ·  ganjoor/ganjoor-data @ 2cdd834\ngithub.com/mehrshadmatinfar/Persian-Poem\nGPL-3.0-only",
+                13,
+                cs.primary,
+            )
+        }
+        items(listOf("Ganjoor-LICENSE.txt", "Vazirmatn-OFL.txt", "Naskh-OFL.txt")) { name ->
+            RowButton(
+                name.substringBefore('-'),
+                if (name.startsWith("Ganjoor")) "CC BY-NC-SA 4.0" else "SIL OFL 1.1",
+            ) {
+                license = name
+            }
+        }
+    }
+    if (license.isNotEmpty())
+        AlertDialog(
+            { license = "" },
+            text = {
+                val text =
+                    remember(license) {
+                        ctx.assets.open(license).bufferedReader().use { it.readText() }
+                    }
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Label(text, 13, mod = Modifier.verticalScroll(rememberScrollState()))
+                }
+            },
+            confirmButton = { TextButton({ license = "" }) { Label(tr("بستن", "Close")) } },
+        )
+}

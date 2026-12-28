@@ -1,0 +1,526 @@
+package com.mehrshadmatinfar.persianpoem
+
+import androidx.compose.animation.*
+import androidx.compose.animation.core.*
+import androidx.compose.foundation.*
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.shape.*
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.outlined.*
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.*
+import androidx.compose.ui.draw.*
+import androidx.compose.ui.geometry.*
+import androidx.compose.ui.graphics.*
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.platform.*
+import androidx.compose.ui.text.*
+import androidx.compose.ui.text.font.*
+import androidx.compose.ui.text.style.*
+import androidx.compose.ui.unit.*
+import kotlin.math.*
+import kotlinx.coroutines.*
+
+// A miniature landscape drawn at screen resolution.
+@Composable
+fun BoxScope.Garden() {
+    Canvas(Modifier.matchParentSize()) {
+        val w = size.width
+        val h = size.height
+        drawRect(Brush.verticalGradient(listOf(Color(0xff073e3a), Color(0xff126658))))
+        drawCircle(gold, w * .048f, Offset(.15f * w, .74f * h))
+        for (i in 1..29) {
+            drawCircle(
+                gold.copy(alpha = .32f),
+                if (i % 3 == 0) 1.1.dp.toPx() else .6.dp.toPx(),
+                Offset(w * ((i * 31) % 100) / 100, h * ((i * 13) % 87) / 100),
+            )
+        }
+        for (i in 0..2) {
+            val path =
+                Path().apply {
+                    moveTo(0f, h)
+                    for (j in 0..90) {
+                        val x = j / 90f
+                        lineTo(
+                            w * x,
+                            h *
+                                (.86f + i * .05f -
+                                    .054f * cos(x * 10 + i * 2) -
+                                    .025f * sin(x * 17 - i * 1.2f)),
+                        )
+                    }
+                    lineTo(w, h)
+                    close()
+                }
+            drawPath(path, listOf(Color(0xff428778), Color(0xff215e57), Color(0xff093e39))[i])
+        }
+        for ((x, y) in listOf(.04f to .54f, .085f to .69f, .93f to .61f, .967f to .49f)) {
+            val center = x * w
+            val top = y * h
+            val base = h * .97f
+            val r = w * .028f
+            val p =
+                Path().apply {
+                    moveTo(center, base)
+                    cubicTo(center - r, base, center - r, top + h * .2f, center, top)
+                    cubicTo(center + r, top + h * .2f, center + r, base, center, base)
+                }
+            drawPath(p, Color(0xff063732))
+            drawLine(
+                gold.copy(alpha = .5f),
+                Offset(center, top + h * .12f),
+                Offset(center, h),
+                1.5f,
+            )
+        }
+    }
+}
+
+@Composable
+fun Seal(text: String, idx: Int = 0) {
+    val colors = listOf(0xffcbeae0, 0xfff4e3c8, 0xffe3e1f4, 0xfff4dcda, 0xffd5e6f4)
+    Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize()) {
+            val path = Path()
+            for (i in 0..120) {
+                val a = i * PI / 60
+                val r = size.width * (.467 + .031 * cos(a * 10))
+                val x = center.x + (r * cos(a)).toFloat()
+                val y = center.y + (r * sin(a)).toFloat()
+                if (i == 0) path.moveTo(x, y) else path.lineTo(x, y)
+            }
+            path.close()
+            drawPath(path, Color(colors[idx.mod(5)]))
+            drawCircle(pine.copy(.2f), size.width * .36f, style = Stroke(1.dp.toPx()))
+        }
+        Label(text.take(1), 23, pine, true, font = Naskh)
+    }
+}
+
+@Composable
+fun ReaderModel.Home() {
+    val verse = day
+    val latest = recent.filter { r -> installed.any { it.key == r.substringBefore(':') } }.take(3)
+    Feed {
+        if (verse != null)
+            item {
+                Box(Modifier.fillMaxWidth().clip(soft).clickable { read(verse.ref, 0) }) {
+                    Garden()
+                    Column(
+                        Modifier.fillMaxWidth().padding(22.dp, 21.dp, 22.dp, 48.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Label(tr("✦   بیت روز   ✦", "✦   Verse of the day   ✦"), 13, gold, true)
+                        Spacer(Modifier.height(13.dp))
+                        Label(
+                            verse.verses.first().take(210),
+                            22,
+                            Color.White,
+                            center = true,
+                            font = Naskh,
+                            lines = 4,
+                        )
+                        Spacer(Modifier.height(12.dp))
+                        Label("—   " + library.byKey.getValue(verse.key).name + "   —", 14, gold)
+                    }
+                }
+            }
+        item {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(tr("فال حافظ", "Hafez"), tr("شعر تصادفی", "Random poem")).forEachIndexed {
+                    i,
+                    t ->
+                    Row(
+                        Modifier.weight(1f)
+                            .heightIn(min = 66.dp)
+                            .clip(RoundedCornerShape(20.dp))
+                            .background(if (i == 0) cs.secondaryContainer else cs.surfaceContainer)
+                            .clickable { if (i == 0) root(Tab.Fortune) else random() }
+                            .padding(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                    ) {
+                        Icon(
+                            if (i == 0) Icons.Outlined.AutoAwesome else Icons.Outlined.Shuffle,
+                            null,
+                            tint = cs.primary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Label(t, 14, cs.primary, true)
+                    }
+                }
+            }
+        }
+        item { Section(tr("شاعران", "Poets"), tr("همهٔ شاعران", "View all")) { root(Tab.Library) } }
+        item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(installed.sortedByDescending { it.key in favPoets }) { p ->
+                    Column(
+                        Modifier.widthIn(min = 60.dp, max = 100.dp)
+                            .clip(soft)
+                            .clickable { open(Tab.Poet, p.key) }
+                            .padding(4.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Seal(p.name, library.poets.indexOf(p))
+                        Spacer(Modifier.height(5.dp))
+                        Label(p.name, 13, lines = 1)
+                    }
+                }
+            }
+        }
+        if (latest.isNotEmpty()) {
+            item {
+                Section(tr("ادامهٔ مطالعه", "Continue reading"), tr("تاریخچه", "History")) {
+                    savedTab = 3
+                    root(Tab.Saved)
+                }
+            }
+            item { SavedItems(latest) }
+        } else {
+            item { Section(tr("پیشنهاد برای مطالعه", "Reading picks")) }
+            item { SavedItems(listOf("hafez:2132", "ferdousi:1321", "khayyam:1119")) }
+        }
+    }
+}
+
+@Composable
+fun ReaderModel.Shelves(downloads: Boolean) {
+    var remove by remember { mutableStateOf<Poet?>(null) }
+    val results =
+        library.poets
+            .filter { p ->
+                (!downloads || !p.bundled) &&
+                    (downloads || normal(p.name + p.full + p.key).contains(normal(poetQuery)))
+            }
+            .sortedByDescending {
+                (if (it in installed) 2 else 0) + (if (it.key in favPoets) 1 else 0)
+            }
+    Feed {
+        if (!downloads)
+            item {
+                Field(poetQuery, tr("جست‌وجوی شاعر", "Find a poet")) { poetQuery = it }
+                Spacer(Modifier.height(10.dp))
+                Label(
+                    num(installed.size) +
+                        tr(" شاعر  ·  ", " poets  ·  ") +
+                        num(installed.sumOf { it.count }) +
+                        tr(" اثر آفلاین", " offline works"),
+                    14,
+                    cs.primary,
+                )
+            }
+        else
+            item {
+                Label(
+                    tr(
+                        "فقط هنگام دریافت از اینترنت استفاده می‌شود. شعرهای دریافت‌شده همیشه آفلاین در دسترس‌اند.",
+                        "Only downloads use the internet. Installed poems are available offline.",
+                    ),
+                    14,
+                    cs.onSurfaceVariant,
+                )
+            }
+        if (results.isEmpty()) item { Empty(tr("شاعری پیدا نشد", "No poet found")) }
+        items(results, key = { it.key }) { p ->
+            val has = p in installed
+            val percent = progress[p.key]
+            Row(
+                Modifier.fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(cs.surfaceContainer)
+                    .clickable(enabled = has) { open(Tab.Poet, p.key) }
+                    .padding(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Seal(p.name, library.poets.indexOf(p))
+                Column(Modifier.weight(1f)) {
+                    Label(p.name, 17, bold = true)
+                    Label(
+                        num(p.count) +
+                            tr(" اثر", " works") +
+                            " · " +
+                            if (has) tr("آفلاین", "Offline") else num(p.bytes / 1024) + " KB",
+                        12,
+                        cs.onSurfaceVariant,
+                    )
+                    if (percent != null)
+                        LinearProgressIndicator(
+                            progress = { percent },
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                }
+                when {
+                    percent != null ->
+                        Action(Icons.Outlined.Close, tr("لغو", "Cancel")) { jobs[p.key]?.cancel() }
+                    !has ->
+                        Action(Icons.Outlined.Download, tr("دریافت ", "Download ") + p.name) {
+                            download(p)
+                        }
+                    downloads ->
+                        Action(Icons.Outlined.DeleteOutline, tr("حذف", "Remove"), cs.error) {
+                            remove = p
+                        }
+                    else -> Heart(p.key in favPoets) { toggle("favPoets", p.key) }
+                }
+            }
+        }
+    }
+    remove?.let { poet ->
+        Confirm(
+            tr("حذف مجموعهٔ ", "Remove ") +
+                poet.name +
+                tr("؟ یادداشت‌ها و نشان‌ها حفظ می‌شوند.", "? Saved items and notes are kept."),
+            { remove = null },
+        ) {
+            remove(poet)
+            remove = null
+        }
+    }
+}
+
+@Composable
+fun ReaderModel.Heart(on: Boolean, action: () -> Unit) =
+    Action(
+        if (on) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+        tr(
+            if (on) "حذف از علاقه‌مندی‌ها" else "افزودن به علاقه‌مندی‌ها",
+            if (on) "Unfavorite" else "Favorite",
+        ),
+        if (on) ruby else cs.primary,
+        action,
+    )
+
+@Composable
+fun ReaderModel.Confirm(title: String, close: () -> Unit, confirm: () -> Unit) {
+    AlertDialog(
+        close,
+        text = { Label(title) },
+        confirmButton = { TextButton(confirm) { Label(tr("حذف", "Remove"), color = cs.error) } },
+        dismissButton = { TextButton(close) { Label(tr("انصراف", "Cancel")) } },
+    )
+}
+
+@Composable
+fun ReaderModel.Author(p: Poet) {
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val books by
+        produceState<List<Pair<String, Int>>?>(null, p.key) {
+            value = withContext(Dispatchers.IO) { library.books(p.key) }
+        }
+    Feed {
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Seal(p.name, library.poets.indexOf(p))
+                    Spacer(Modifier.width(14.dp))
+                    Label(p.full, 17, bold = true, mod = Modifier.weight(1f))
+                    Heart(p.key in favPoets) { toggle("favPoets", p.key) }
+                }
+                Spacer(Modifier.height(8.dp))
+                Label(p.bio, 14, cs.onSurfaceVariant, lines = if (expanded) Int.MAX_VALUE else 3)
+                TextButton({ expanded = !expanded }) {
+                    Label(
+                        if (expanded) tr("کمتر", "Less") else tr("زندگی‌نامه", "Biography"),
+                        14,
+                        cs.primary,
+                    )
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                Button({ random(p) }) {
+                    Icon(Icons.Outlined.Shuffle, null)
+                    Spacer(Modifier.width(6.dp))
+                    Label(tr("شعر تصادفی", "Random poem"), color = cs.onPrimary)
+                }
+                if (p.key == "hafez")
+                    OutlinedButton({ open(Tab.Fortune) }) {
+                        Label(tr("فال حافظ", "Hafez"), color = cs.primary)
+                    }
+            }
+        }
+        item { Section(tr("آثار", "Works") + "  ·  " + num(p.count)) }
+        if (books == null) item { Busy() }
+        items(books.orEmpty()) { (name, count) ->
+            RowButton(name, num(count) + tr(" اثر", " works"), Icons.Outlined.Book) {
+                open(Tab.Book, p.key, name)
+            }
+        }
+    }
+}
+
+@Composable
+fun ReaderModel.Book(k: String, title: String) {
+    var q by rememberSaveable { mutableStateOf("") }
+    val poems by
+        produceState<List<Poem>?>(null, k, title) {
+            value = withContext(Dispatchers.IO) { library.book(k, title) }
+        }
+    val list =
+        remember(poems, q) {
+            if (q.isBlank()) poems.orEmpty()
+            else poems.orEmpty().filter { normal(it.first + it.title).contains(normal(q)) }
+        }
+    Feed {
+        item { Field(q, tr("عنوان، شماره یا مصرع نخست", "Title, number or first line")) { q = it } }
+        if (poems == null) item { Busy() }
+        else if (list.isEmpty()) item { Empty(tr("نتیجه‌ای یافت نشد", "No results")) }
+        else
+            item {
+                Section(num(list.size) + tr(" اثر", " works"), tr("شعر تصادفی", "Random poem")) {
+                    read(list.random().ref)
+                }
+            }
+        items(list, key = { it.id }) { v -> RowButton(v.first, v.title) { read(v.ref) } }
+    }
+}
+
+@Composable
+fun Field(q: String, hint: String, change: (String) -> Unit) {
+    OutlinedTextField(
+        q,
+        change,
+        Modifier.fillMaxWidth(),
+        singleLine = true,
+        shape = RoundedCornerShape(22.dp),
+        textStyle = LocalTextStyle.current.copy(textDirection = TextDirection.Content),
+        placeholder = { Label(hint, 14, cs.onSurfaceVariant) },
+        leadingIcon = { Icon(Icons.Outlined.Search, null) },
+        trailingIcon = {
+            if (q.isNotBlank())
+                Action(Icons.Outlined.Close, LocalReader.current.tr("پاک کردن", "Clear")) {
+                    change("")
+                }
+        },
+    )
+}
+
+@Composable
+fun ChoiceRow(values: List<String>, index: Int, choose: (Int) -> Unit) {
+    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        itemsIndexed(values) { i, t ->
+            FilterChip(i == index, { choose(i) }, { Label(t, 14) }, shape = CircleShape)
+        }
+    }
+}
+
+@Composable
+fun ReaderModel.Search() {
+    val pool = installed.toList()
+    val key = filter
+    val q = query
+    var limit by remember(q, key) { mutableIntStateOf(60) }
+    val target = pool.filter { key.isBlank() || it.key == key }
+    var found by remember(q, key, limit) { mutableStateOf<List<Poem>?>(null) }
+    LaunchedEffect(q, key, pool, limit) {
+        if (normal(q).isEmpty()) return@LaunchedEffect
+        delay(260)
+        found =
+            withContext(Dispatchers.IO) {
+                val list = mutableListOf<Poem>()
+                for (p in target) {
+                    ensureActive()
+                    list += library.search(p.key, q, limit + 1 - list.size)
+                    if (list.size > limit) break
+                }
+                list
+            }
+    }
+    Column(Modifier.padding(horizontal = 18.dp)) {
+        Field(q, tr("واژه، عبارت یا عنوان شعر", "Word, phrase or title")) { query = it }
+        ChoiceRow(
+            listOf(tr("همه", "All")) + pool.map { it.name },
+            pool.indexOfFirst { it.key == key } + 1,
+        ) {
+            filter = pool.getOrNull(it - 1)?.key.orEmpty()
+        }
+    }
+    when {
+        normal(q).isBlank() ->
+            Empty(
+                tr(
+                    "در متن همهٔ آثار آفلاین جست‌وجو کنید. فاصله، نیم‌فاصله و اعراب نادیده گرفته می‌شوند.",
+                    "Search all offline works, ignoring spacing and vowel marks.",
+                ),
+                Icons.Outlined.Search,
+            )
+        found == null -> Busy()
+        found!!.isEmpty() -> Empty(tr("نتیجه‌ای پیدا نشد", "No matches"))
+        else ->
+            key(q, key) {
+                Feed {
+                    items(found!!.take(limit), key = { it.ref }) { p ->
+                        RowButton(p.first, library.byKey.getValue(p.key).name + " · " + p.title) {
+                            read(p.ref, query = q)
+                        }
+                    }
+                    if (found!!.size > limit)
+                        item {
+                            TextButton({ limit += 60 }) {
+                                Label(tr("نتایج بیشتر", "More results"), color = cs.primary)
+                            }
+                        }
+                }
+            }
+    }
+}
+
+@Composable
+fun ReaderModel.Saved() {
+    val categories =
+        listOf(
+            tr("علاقه‌مندی‌ها", "Favorites"),
+            tr("نشانک‌ها", "Bookmarks"),
+            tr("یادداشت‌ها", "Notes"),
+            tr("تاریخچه", "History"),
+            tr("فال‌ها", "Fortunes"),
+        )
+    val refs = listOf(hearts, pins, notes, recent, fortunes)[savedTab].toList()
+    Box(Modifier.padding(horizontal = 18.dp)) { ChoiceRow(categories, savedTab) { savedTab = it } }
+    key(savedTab) {
+        if (refs.isEmpty())
+            Empty(tr("هنوز چیزی در این بخش ذخیره نشده است.", "Nothing saved here yet."))
+        else Feed { items(refs.chunked(15)) { chunk -> SavedItems(chunk, savedTab == 2) } }
+    }
+}
+
+@Composable
+fun ReaderModel.SavedItems(refs: List<String>, showNotes: Boolean = false) {
+    val result by
+        produceState<Map<String, Poem>?>(null, refs, installed.toList()) {
+            value = withContext(Dispatchers.IO) { library.saved(refs) }
+        }
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (result == null) Busy()
+        else
+            for (ref in refs) {
+                val id = ref.split(':').take(2).joinToString(":")
+                val v = result?.get(id)
+                val idx = ref.split(':').getOrNull(2)?.toIntOrNull() ?: -1
+                val name = library.byKey.getValue(ref.substringBefore(':')).name
+                if (v != null) {
+                    val extra = if (showNotes) note(ref) else v.title
+                    RowButton(v.verses.getOrNull(idx) ?: v.first, name + " · " + extra) {
+                        read(id, idx)
+                    }
+                } else
+                    RowButton(
+                        name,
+                        tr("برای مطالعه دوباره دریافت کنید", "Download again to read"),
+                        Icons.Outlined.Download,
+                    ) {
+                        open(Tab.Downloads)
+                    }
+            }
+    }
+}

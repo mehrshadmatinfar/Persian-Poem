@@ -1,0 +1,7 @@
+<resources>
+    <color name="ink">#064941</color>
+    <style name="PoemTheme" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/ink</item>
+        <item name="android:fontFamily">@font/vazir</item>
+    </style>
+</resources>
