@@ -2,12 +2,14 @@ package com.mehrshadmatinfar.persianpoem
 
 import android.app.Application
 import android.content.Context
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.runtime.*
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import java.time.LocalDate
 import kotlinx.coroutines.*
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 enum class Tab {
     Home,
@@ -99,6 +101,16 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     fun toast(s: String) =
         Toast.makeText(getApplication<Application>(), s, Toast.LENGTH_LONG).show()
 
+    private var date: java.time.LocalDate? = null
+
+    fun refreshDay() {
+        if (ready && date != java.time.LocalDate.now())
+            viewModelScope.launch {
+                day = withContext(Dispatchers.IO) { library.daily() }
+                date = java.time.LocalDate.now()
+            }
+    }
+
     init {
         start()
     }
@@ -113,40 +125,137 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
                 }
                 installed.clear()
                 installed.addAll(library.poets.filter(library::installed))
-                day =
-                    withContext(Dispatchers.IO) {
-                        val today = LocalDate.now().toEpochDay()
-                        val p = installed[(today % 5).toInt()]
-                        library.at(p, 1 + ((today * 757 + 31) % p.count).toInt())
-                    }
+                day = withContext(Dispatchers.IO) { library.daily() }
+                date = java.time.LocalDate.now()
                 ready = true
             } catch (e: Exception) {
                 failed = true
             }
         }
 
-    fun download(p: Poet) {
-        if (p.key in progress || p in installed) return
-        progress[p.key] = 0f
-        jobs[p.key] =
-            viewModelScope.launch {
-                try {
-                    withContext(Dispatchers.IO) { library.download(p) { f -> progress[p.key] = f } }
-                    installed.add(p)
-                } catch (e: CancellationException) {
-                    throw e
-                } catch (e: Exception) {
-                    toast(
-                        tr(
-                            "دریافت ${p.name} کامل نشد. اینترنت و فضای دستگاه را بررسی کنید.",
-                            "Could not install ${p.name}. Check network and storage.",
-                        )
+    var source by mutableStateOf(Source.entries[prefs.getInt("source", 0)])
+        private set
+
+    var importing by mutableStateOf(false)
+    var queue by mutableStateOf<Job?>(null)
+    var status by mutableStateOf("")
+    var changes by mutableIntStateOf(0)
+    private val lock = Mutex()
+
+    fun choose(s: Source) {
+        source = s
+        prefs.edit().putInt("source", s.ordinal).apply()
+        status = ""
+    }
+
+    private suspend fun accept(p: Poet) {
+        if (p.key == "hafez") ghazals = withContext(Dispatchers.IO) { library.ghazals() }
+        if (day?.key == p.key) {
+            val verse = withContext(Dispatchers.IO) { library.daily() }
+            day = verse
+            Daily.display(getApplication(), verse, p.name)
+        }
+        if (p !in installed) installed.add(p)
+        changes++
+        status = tr("نصب شد", "Installed") + " · " + p.name
+    }
+
+    fun refreshDirectory() {
+        if (importing) return
+        importing = true
+        viewModelScope.launch {
+            try {
+                val json = withContext(Dispatchers.IO) { directoryUpdate() }
+                library.appendNew(json)
+                status =
+                    tr("فهرست گنجور به‌روز است", "Ganjoor directory is current") +
+                        " · " +
+                        num(library.poets.size)
+            } catch (e: Exception) {
+                status = tr("دریافت فهرست ممکن نشد", "Could not refresh the directory")
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    fun fromDevice(uri: Uri) {
+        if (importing) return
+        importing = true
+        viewModelScope.launch {
+            try {
+                val p =
+                    withContext(Dispatchers.IO) {
+                        lock.withLock { library.importUri(getApplication(), uri) }
+                    }
+                accept(p)
+            } catch (e: Exception) {
+                status =
+                    tr(
+                        "یک فایل تک‌شاعری GDB، ZIP گنجور یا بستهٔ برنامه انتخاب کنید.",
+                        "Choose a single-poet GDB, Ganjoor ZIP or app pack.",
                     )
+            } finally {
+                importing = false
+            }
+        }
+    }
+
+    private suspend fun transfer(p: Poet, s: Source): Boolean {
+        val job = currentCoroutineContext().job
+        jobs[p.key] = job
+        progress[p.key] = 0f
+        try {
+            withContext(Dispatchers.IO) {
+                lock.withLock { library.acquire(p, s) { f -> progress[p.key] = f } }
+            }
+            accept(p)
+            return true
+        } catch (e: CancellationException) {
+            status = tr("متوقف شد", "Paused") + " · " + p.name
+            throw e
+        } catch (e: Exception) {
+            status =
+                tr(
+                    "دریافت کامل نشد. اینترنت و منبع را بررسی کنید.",
+                    "Check connection and source.",
+                ) + " · " + p.name
+            return false
+        } finally {
+            progress.remove(p.key)
+            jobs.remove(p.key)
+        }
+    }
+
+    fun download(p: Poet) {
+        if (p.key in progress || queue != null) return
+        val selected = source
+        viewModelScope.launch { transfer(p, selected) }
+    }
+
+    fun downloadAll(list: List<Poet>) {
+        if (queue != null || list.isEmpty()) return
+        val selected = source
+        queue =
+            viewModelScope.launch(start = CoroutineStart.LAZY) {
+                var failed = 0
+                try {
+                    list.forEachIndexed { i, p ->
+                        ensureActive()
+                        status = num(i + 1) + " / " + num(list.size)
+                        if (!transfer(p, selected)) failed++
+                    }
+                    status =
+                        tr("دریافت شد", "Installed") +
+                            " · " +
+                            num(list.size - failed) +
+                            " / " +
+                            num(list.size)
                 } finally {
-                    progress.remove(p.key)
-                    jobs.remove(p.key)
+                    queue = null
                 }
             }
+        queue?.start()
     }
 
     fun remove(p: Poet) {
@@ -179,9 +288,9 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     fun random(p: Poet? = null, replace: Boolean = false) {
         val pool = if (p != null) listOf(p) else installed.toList()
-        var draw = (1..pool.sumOf { it.count }).random()
+        var draw = (1..pool.sumOf { library.count(it) }).random()
         for (poet in pool) {
-            if (draw <= poet.count) {
+            if (draw <= library.count(poet)) {
                 val seq = draw
                 val origin = page
                 viewModelScope.launch {
@@ -193,7 +302,7 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
                 }
                 return
             }
-            draw -= poet.count
+            draw -= library.count(poet)
         }
     }
 

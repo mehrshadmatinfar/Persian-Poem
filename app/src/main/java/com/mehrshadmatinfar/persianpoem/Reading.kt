@@ -42,6 +42,8 @@ fun ReaderModel.Read(page: Page) {
     val p = poem!!
     val poet = library.byKey.getValue(p.key)
     var selected by rememberSaveable { mutableIntStateOf(-1) }
+    var studio by rememberSaveable { mutableStateOf(false) }
+    if (studio) Studio(p, selected) { studio = false }
     var tools by rememberSaveable { mutableStateOf(false) }
     var writing by rememberSaveable { mutableStateOf(false) }
     var info by rememberSaveable { mutableStateOf(false) }
@@ -67,7 +69,7 @@ fun ReaderModel.Read(page: Page) {
     val scope = rememberCoroutineScope()
     fun turn(offset: Int) {
         val next = p.seq + offset
-        if (next !in 1..poet.count) return
+        if (next !in 1..library.count(poet)) return
         scope.launch {
             val nextRef = withContext(Dispatchers.IO) { library.at(poet, next).ref }
             read(nextRef, 0, replace = true)
@@ -84,6 +86,7 @@ fun ReaderModel.Read(page: Page) {
                 Label(poet.name, 17, bold = true, lines = 1)
                 Label(p.title, 12, cs.onSurfaceVariant, lines = 1)
             }
+            Action(Icons.Outlined.Image, tr("تصویر شعر", "Verse card")) { studio = true }
             Heart(ref in hearts) { toggle("hearts", ref) }
             Action(Icons.Outlined.TextFields, tr("تنظیم مطالعه", "Reading options")) {
                 tools = true
@@ -91,7 +94,7 @@ fun ReaderModel.Read(page: Page) {
             Action(Icons.Outlined.Fullscreen, tr("تمام صفحه", "Fullscreen")) { full = true }
         }
     val s = settings
-    val font = if (s.font == 0) Naskh else Vazir
+    val font = readerFont(s.font)
     Column(Modifier.fillMaxSize()) {
         LazyColumn(
             Modifier.fillMaxWidth().weight(1f).pointerInput(ref, selected, s.en) {
@@ -208,6 +211,9 @@ fun ReaderModel.Read(page: Page) {
                         Action(Icons.Outlined.Close, tr("بستن", "Close")) { selected = -1 }
                         Label(tr("بیت ", "Verse ") + num(selected + 1), 14, cs.primary, true)
                         Heart(target in hearts) { toggle("hearts", target) }
+                        Action(Icons.Outlined.Image, tr("تصویر بیت", "Verse image")) {
+                            studio = true
+                        }
                     } else {
                         IconButton({ turn(-1) }, enabled = p.seq > 1) {
                             Icon(
@@ -230,7 +236,7 @@ fun ReaderModel.Read(page: Page) {
                     }
                     Action(Icons.Outlined.EditNote, tr("یادداشت", "Note")) { writing = true }
                     if (selected == -1)
-                        IconButton({ turn(1) }, enabled = p.seq < poet.count) {
+                        IconButton({ turn(1) }, enabled = p.seq < library.count(poet)) {
                             Icon(
                                 if (s.en) Icons.Outlined.ChevronRight
                                 else Icons.Outlined.ChevronLeft,

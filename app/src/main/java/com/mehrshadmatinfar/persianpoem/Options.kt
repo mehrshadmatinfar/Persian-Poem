@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -36,7 +37,10 @@ fun Toggle(label: String, on: Boolean, set: (Boolean) -> Unit) {
 @Composable
 fun ReaderModel.ReadingControls() {
     val s = settings
-    ChoiceRow(listOf(tr("نسخ", "Naskh"), tr("وزیرمتن", "Vazirmatn")), s.font) {
+    ChoiceRow(
+        listOf(tr("نسخ", "Naskh"), tr("وزیرمتن", "Vazirmatn"), tr("نستعلیق", "Nastaliq")),
+        s.font,
+    ) {
         change(s.copy(font = it))
     }
     Label(
@@ -45,7 +49,7 @@ fun ReaderModel.ReadingControls() {
         cs.primary,
         mod = Modifier.fillMaxWidth(),
         center = true,
-        font = if (s.font == 0) Naskh else Vazir,
+        font = readerFont(s.font),
     )
     Label(tr("اندازهٔ قلم  ·  ", "Text size  ·  ") + num(s.size), 14)
     Slider(
@@ -96,7 +100,15 @@ fun ReaderModel.Options() {
                 ReadingControls()
             }
         }
+        item { Section(tr("بیت روز و ویجت", "Daily verse & widget")) }
+        item { DailySettings() }
         item { Section(tr("مدیریت", "Manage")) }
+        item {
+            Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp)) {
+                Label(tr("منبع دانلود", "Download source"), bold = true)
+                SourceChips()
+            }
+        }
         item {
             RowButton(tr("مدیریت دانلودها", "Manage downloads"), icon = Icons.Outlined.Download) {
                 open(Tab.Downloads)
@@ -110,7 +122,7 @@ fun ReaderModel.Options() {
         item {
             RowButton(
                 tr("درباره و مجوزها", "About & licenses"),
-                "Persian Poem · 0.1.0",
+                "Persian Poem · 0.2.0",
                 Icons.Outlined.Info,
             ) {
                 open(Tab.Credits)
@@ -132,12 +144,12 @@ fun ReaderModel.Credits() {
     val ctx = LocalContext.current
     var license by rememberSaveable { mutableStateOf("") }
     Feed {
-        item { Section("Persian Poem   ·   0.1.0") }
+        item { Section("Persian Poem   ·   0.2.0") }
         item {
             Label(
                 tr(
-                    "اثر مهرشاد متین‌فر • رایگان و بدون تبلیغات\nهمهٔ اطلاعات روی همین دستگاه ذخیره می‌شوند. فقط با درخواست دریافت مجموعه، برنامه به گیت‌هاب متصل می‌شود.",
-                    "Mehrshad Matinfar • Always free and ad-free. Your reading data stays on this device. Only explicit collection downloads connect to GitHub.",
+                    "برنامه‌نویس مهرشاد متین فر • رایگان و بدون تبلیغات\nهمهٔ اطلاعات روی همین دستگاه ذخیره می‌شوند. اینترنت فقط برای دریافت آثار و فهرست آن‌ها استفاده می‌شود.",
+                    "Mehrshad Matinfar • Always free and ad-free. Your reading data stays on this device. Only requested poetry and catalog downloads need the internet.",
                 )
             )
         }
@@ -156,7 +168,39 @@ fun ReaderModel.Credits() {
                 cs.primary,
             )
         }
-        items(listOf("Ganjoor-LICENSE.txt", "Vazirmatn-OFL.txt", "Naskh-OFL.txt")) { name ->
+        item {
+            RowButton(
+                tr("تلگرام برنامه‌نویس", "Developer on Telegram"),
+                "@mehrshadmatinfar",
+                Icons.AutoMirrored.Outlined.Send,
+            ) {
+                runCatching {
+                    ctx.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse("https://t.me/mehrshadmatinfar"),
+                        )
+                    )
+                }
+            }
+        }
+        item {
+            RowButton("GitHub", "mehrshadmatinfar/Persian-Poem", Icons.Outlined.Code) {
+                runCatching {
+                    ctx.startActivity(
+                        android.content.Intent(
+                            android.content.Intent.ACTION_VIEW,
+                            android.net.Uri.parse(
+                                "https://github.com/mehrshadmatinfar/Persian-Poem"
+                            ),
+                        )
+                    )
+                }
+            }
+        }
+        items(
+            listOf("Ganjoor-LICENSE.txt", "Vazirmatn-OFL.txt", "Naskh-OFL.txt", "Nastaliq-OFL.txt")
+        ) { name ->
             RowButton(
                 name.substringBefore('-'),
                 if (name.startsWith("Ganjoor")) "CC BY-NC-SA 4.0" else "SIL OFL 1.1",

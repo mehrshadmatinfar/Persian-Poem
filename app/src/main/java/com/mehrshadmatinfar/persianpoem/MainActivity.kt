@@ -34,10 +34,41 @@ import kotlinx.coroutines.*
 class MainActivity : ComponentActivity() {
     val model by viewModels<ReaderModel>()
 
+    private var requested by mutableStateOf<String?>(null)
+
+    private fun receive(i: android.content.Intent) {
+        if (i.action == Daily.OPEN) requested = i.getStringExtra("poem")
+    }
+
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        receive(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        model.refreshDay()
+        Daily.schedule(this)
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) receive(intent)
         enableEdgeToEdge()
         setContent {
+            LaunchedEffect(requested, model.ready) {
+                val ref = requested
+                if (ref != null && model.ready) {
+                    if (
+                        ref.matches(Regex("[a-z0-9_-]+:[0-9]+")) &&
+                            withContext(Dispatchers.IO) { model.library.poem(ref) } != null
+                    ) {
+                        model.root(Tab.Home)
+                        model.read(ref, 0)
+                    }
+                    requested = null
+                }
+            }
             val s = model.settings
             val dark = if (s.theme == 0) isSystemInDarkTheme() else s.theme in 2..3
             val palette =
@@ -100,6 +131,15 @@ class MainActivity : ComponentActivity() {
 val LocalReader = staticCompositionLocalOf<ReaderModel> { error("No reader") }
 val Vazir = FontFamily(Font(R.font.vazir))
 val Naskh = FontFamily(Font(R.font.naskh))
+val Nastaliq = FontFamily(Font(R.font.nastaliq))
+
+fun readerFont(i: Int) =
+    when (i) {
+        0 -> Naskh
+        2 -> Nastaliq
+        else -> Vazir
+    }
+
 val cs
     @Composable get() = MaterialTheme.colorScheme
 val soft = RoundedCornerShape(24.dp)
@@ -129,7 +169,7 @@ fun Label(
         size.sp,
         fontWeight = if (bold) FontWeight.Bold else FontWeight.Normal,
         fontFamily = font,
-        lineHeight = (size * 1.65f).sp,
+        lineHeight = (size * if (font == Nastaliq) 2.7f else 1.65f).sp,
         maxLines = lines,
         overflow = TextOverflow.Ellipsis,
         textAlign = if (center) TextAlign.Center else TextAlign.Start,

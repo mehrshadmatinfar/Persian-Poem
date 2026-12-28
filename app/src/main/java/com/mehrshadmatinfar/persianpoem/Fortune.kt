@@ -3,7 +3,7 @@ package com.mehrshadmatinfar.persianpoem
 import androidx.compose.animation.*
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.*
-import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.*
+import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
@@ -29,19 +30,32 @@ import kotlinx.coroutines.*
 @Composable
 fun ReaderModel.Fortune() {
     val haptic = LocalHapticFeedback.current
-    val opening = remember { Animatable(0f) }
+    var holding by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var drag by remember { mutableFloatStateOf(0f) }
+    var phase by remember { mutableFloatStateOf(0f) }
+    var pick by remember { mutableStateOf<Poem?>(null) }
+    val displayed = remember { arrayOfNulls<Poem>(1) }
+    val current = pick
+    SideEffect { displayed[0] = current }
+    val pool = remember { ghazals.filter { it.ref !in fortunes.take(8) } }
     val scope = rememberCoroutineScope()
-    fun draw() {
-        if (busy) return
+    fun startRoll() {
+        if (busy || holding) return
+        phase = 0f
+        pick = pool.random()
+        holding = true
+    }
+    fun finishRoll() {
+        if (busy || !holding) return
+        holding = false
         busy = true
-        val pool = ghazals.filter { it.ref !in fortunes.take(8) }.shuffled()
-        val selected = pool[(abs(drag) * pool.size).toInt().mod(pool.size)]
+        val selected = displayed[0] ?: pick ?: return
+        pick = selected
         scope.launch {
             if (settings.motion) {
-                opening.animateTo(1f, tween(1600, easing = LinearEasing))
                 haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                phase = 1f
+                delay(400)
             }
             if (page.tab == Tab.Fortune) {
                 record(selected.ref, true)
@@ -49,6 +63,49 @@ fun ReaderModel.Fortune() {
             }
         }
     }
+    LaunchedEffect(holding) {
+        if (holding) {
+            val start = withFrameMillis { it }
+            var last = start
+            while (holding) {
+                val now = withFrameMillis { it }
+                if (!holding) break
+                val time = now - start
+                if (settings.motion)
+                    phase =
+                        if (time < 250) time / 600f else .42f + ((time - 250) % 450) / 450f * .55f
+                if (now - last >= 105) {
+                    pick = pool.random()
+                    last = now
+                }
+            }
+        }
+    }
+    val holdGesture =
+        Modifier.semantics(mergeDescendants = true) {
+                role = Role.Button
+                onClick {
+                    startRoll()
+                    finishRoll()
+                    true
+                }
+            }
+            .pointerInput(busy) {
+                if (!busy)
+                    detectTapGestures(
+                        onPress = {
+                            if (!holding && !busy) {
+                                startRoll()
+                                if (tryAwaitRelease()) finishRoll()
+                                else {
+                                    holding = false
+                                    phase = 0f
+                                    pick = null
+                                }
+                            }
+                        }
+                    )
+            }
     Column(
         Modifier.fillMaxSize()
             .verticalScroll(rememberScrollState())
@@ -64,34 +121,32 @@ fun ReaderModel.Fortune() {
                 Label(tr("نیت کنید", "Make a wish"), 27, gold, true, font = Naskh)
                 Label(
                     tr(
-                        "روی دیوان دست بکشید یا آن را لمس کنید",
-                        "Swipe across the book or tap to open",
+                        "دیوان را نگه دارید و برای انتخاب فال رها کنید",
+                        "Hold the book and release to choose a ghazal",
                     ),
                     14,
                     Color.White,
                     center = true,
                 )
+                Label(
+                    "ای حافظ شیرازی\nتو محرم هر رازی\nتو را به خدا و به شاخ نبات ات قسم می دهم که هرچه صلاح و مصلحت می بینی برایم آشکار و آرزومی مرا برآورده سازی",
+                    17,
+                    Color.White,
+                    center = true,
+                    font = Naskh,
+                    mod = Modifier.padding(horizontal = 24.dp, vertical = 10.dp),
+                )
                 Box(
                     Modifier.widthIn(max = 410.dp)
                         .fillMaxWidth()
-                        .aspectRatio(1.28f)
-                        .clickable(enabled = !busy) { draw() }
-                        .pointerInput(busy) {
-                            if (!busy)
-                                detectHorizontalDragGestures(
-                                    onDragStart = { drag = 0f },
-                                    onDragEnd = { draw() },
-                                    onDragCancel = { drag = 0f },
-                                ) { _, x ->
-                                    drag = (drag + x / size.width).coerceIn(-1f, 1f)
-                                }
-                        },
+                        .aspectRatio(1.55f)
+                        .then(holdGesture),
                     contentAlignment = Alignment.Center,
                 ) {
-                    val t = opening.value
+                    val t = phase
                     val turn = (t * 2.4f).coerceIn(0f, 1f)
                     BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val bookWidth = maxWidth * .395f
+                        val bookWidth = maxWidth * .365f
                         val delta = bookWidth * (turn * .5f)
                         val leaf =
                             Modifier.align(Alignment.Center)
@@ -123,7 +178,8 @@ fun ReaderModel.Fortune() {
                             )
                         if (turn > .7f)
                             repeat(4) { i ->
-                                val f = ((t - .32f - i * .11f) * 3.6f).coerceIn(0f, 1f)
+                                val f =
+                                    if (holding) (((t - .42f) / .55f + i * .25f) + 1f) % 1f else 1f
                                 if (f > 0f)
                                     Canvas(
                                         leaf
@@ -162,7 +218,7 @@ fun ReaderModel.Fortune() {
                                 leaf
                                     .graphicsLayer {
                                         transformOrigin = TransformOrigin(0f, .5f)
-                                        rotationY = -176 * turn - abs(drag) * 28 * (1 - turn)
+                                        rotationY = -176 * turn
                                         cameraDistance = 18 * density
                                     }
                                     .shadow(6.dp, cover)
@@ -200,20 +256,45 @@ fun ReaderModel.Fortune() {
                                 if (turn < .5f) Label("حافظ", 22, gold, true, font = Naskh)
                             }
                     }
+                    if (pick != null)
+                        Box(
+                            Modifier.align(Alignment.BottomCenter)
+                                .clip(CircleShape)
+                                .background(pine)
+                                .padding(horizontal = 24.dp, vertical = 1.dp)
+                        ) {
+                            Label(
+                                num(pick!!.url.substringAfterLast("sh").toIntOrNull() ?: 1),
+                                20,
+                                gold,
+                                true,
+                            )
+                        }
                 }
             }
         }
         Spacer(Modifier.height(18.dp))
-        Button({ draw() }, Modifier.fillMaxWidth().height(56.dp), enabled = !busy) {
-            Icon(Icons.Outlined.AutoAwesome, null)
-            Spacer(Modifier.width(10.dp))
-            Label(
-                if (busy) tr("در حال ورق زدن…", "Turning pages…")
-                else tr("فال بگیر", "Open the Divan"),
-                17,
-                cs.onPrimary,
-                true,
-            )
+        Box(
+            Modifier.fillMaxWidth()
+                .height(58.dp)
+                .clip(CircleShape)
+                .background(cs.primary)
+                .then(holdGesture),
+            contentAlignment = Alignment.Center,
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.AutoAwesome, null, tint = cs.onPrimary)
+                Spacer(Modifier.width(10.dp))
+                Label(
+                    if (pick == null) tr("فال بگیر", "Open the Divan")
+                    else
+                        tr("غزل شمارهٔ ", "Ghazal ") +
+                            num(pick!!.url.substringAfterLast("sh").toIntOrNull() ?: 1),
+                    17,
+                    cs.onPrimary,
+                    true,
+                )
+            }
         }
         Spacer(Modifier.height(12.dp))
         Label(

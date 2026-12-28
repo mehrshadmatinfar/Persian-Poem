@@ -10,3 +10,8 @@ Source: [Ganjoor contributors](https://ganjoor.net/), [ganjoor-data snapshot 2cd
 
 - [Vazirmatn](https://github.com/rastikerdar/vazirmatn) by the Vazirmatn Project Authors, [SIL OFL 1.1](app/src/main/assets/Vazirmatn-OFL.txt).
 - [Noto Naskh Arabic](https://github.com/google/fonts/tree/main/ofl/notonaskharabic) by the Noto Project Authors, [SIL OFL 1.1](app/src/main/assets/Naskh-OFL.txt).
+- [Noto Nastaliq Urdu](https://github.com/google/fonts/tree/main/ofl/notonastaliqurdu) by the Noto Project Authors, [SIL OFL 1.1](app/src/main/assets/Nastaliq-OFL.txt).
+
+## Additional data in 0.2
+
+The offline directory uses the same Ganjoor export, with century labels derived from the recorded lunar Hijri death year or, where absent, birth year. These dates are approximate. The portrait thumbnails are scaled WebP versions of the images supplied in the [Ganjoor Android GDB collections](https://i.ganjoor.net/android/androidgdbs.xml). Credit belongs to Ganjoor and the respective artists. Original images and externally retrieved collections retain their own terms.

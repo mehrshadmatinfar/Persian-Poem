@@ -167,7 +167,7 @@ fun ReaderModel.Home() {
                             .padding(4.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Seal(p.name, library.poets.indexOf(p))
+                        Portrait(p)
                         Spacer(Modifier.height(5.dp))
                         Label(p.name, 13, lines = 1)
                     }
@@ -190,93 +190,295 @@ fun ReaderModel.Home() {
 }
 
 @Composable
+fun ReaderModel.Portrait(p: Poet) {
+    val image =
+        remember(p.key) {
+            library.portrait(p)?.let {
+                android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap()
+            }
+        }
+    if (image == null) Seal(p.name, library.poets.indexOf(p))
+    else
+        Image(
+            image,
+            null,
+            Modifier.size(50.dp).clip(CircleShape).background(cs.secondaryContainer),
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alignment = Alignment.TopCenter,
+        )
+}
+
+@Composable
+fun ReaderModel.SourceChips() {
+    ChoiceRow(
+        if (settings.en) listOf("Auto", "Ganjoor", "GitHub", "File")
+        else listOf("خودکار", "گنجور", "گیت‌هاب", "فایل"),
+        source.ordinal,
+    ) {
+        choose(Source.entries[it])
+    }
+    Label(
+        when (source) {
+            Source.Auto ->
+                tr(
+                    "ابتدا گنجور، سپس بستهٔ جایگزین در صورت وجود",
+                    "Ganjoor first, with fallback packs when available",
+                )
+            Source.Ganjoor ->
+                tr("مجموعه‌های رسمی گنجور رومیزی", "Official Desktop Ganjoor collections")
+            Source.Mirror ->
+                tr(
+                    "بسته‌های آمادهٔ مخزن برنامه، شامل گزیده‌ها",
+                    "App repository packs, including selections",
+                )
+            Source.File ->
+                tr(
+                    "فایل تک‌شاعری GDB، ZIP گنجور یا بستهٔ برنامه",
+                    "Single-poet Ganjoor ZIP, GDB or an app pack",
+                )
+        },
+        13,
+        cs.onSurfaceVariant,
+    )
+}
+
+@Composable
 fun ReaderModel.Shelves(downloads: Boolean) {
     var remove by remember { mutableStateOf<Poet?>(null) }
+    var pending by remember { mutableStateOf<List<Poet>?>(null) }
+    var century by rememberSaveable { mutableIntStateOf(0) }
+    var localOnly by rememberSaveable { mutableStateOf(false) }
+    val picker =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+        ) {
+            it?.let(::fromDevice)
+        }
+    val centuries =
+        listOf(0) + library.poets.map { it.century }.filter { it > 0 }.distinct().sorted()
+    val generation = changes
     val results =
-        library.poets
-            .filter { p ->
-                (!downloads || !p.bundled) &&
-                    (downloads || normal(p.name + p.full + p.key).contains(normal(poetQuery)))
-            }
-            .sortedByDescending {
-                (if (it in installed) 2 else 0) + (if (it.key in favPoets) 1 else 0)
-            }
-    Feed {
-        if (!downloads)
+        remember(
+            poetQuery,
+            century,
+            localOnly,
+            source,
+            installed.toList(),
+            favPoets.toList(),
+            generation,
+            library.poets.size,
+        ) {
+            val q = normal(poetQuery)
+            library.poets
+                .filter { p ->
+                    (!localOnly || p in installed) &&
+                        (century == 0 || p.century == century) &&
+                        (q.isEmpty() || normal(p.name + p.full + p.key).contains(q)) &&
+                        (!downloads ||
+                            when (source) {
+                                Source.Mirror -> p.sha.isNotBlank()
+                                Source.Ganjoor -> p.archive > 0
+                                else -> true
+                            })
+                }
+                .sortedByDescending {
+                    (if (it in installed) 2 else 0) + (if (it.key in favPoets) 1 else 0)
+                }
+        }
+    val toGet =
+        results.filter {
+            it !in installed ||
+                ((source == Source.Auto || source == Source.Ganjoor) &&
+                    it.archive > 0 &&
+                    it.works > library.count(it) &&
+                    !library.overrideFile(it).exists())
+        }
+    val state = rememberLazyListState()
+    LaunchedEffect(century, poetQuery, source, localOnly) { state.scrollToItem(0) }
+    Feed(state) {
+        if (downloads)
             item {
-                Field(poetQuery, tr("جست‌وجوی شاعر", "Find a poet")) { poetQuery = it }
-                Spacer(Modifier.height(10.dp))
+                Column(
+                    Modifier.fillMaxWidth()
+                        .clip(soft)
+                        .background(cs.surfaceContainer)
+                        .padding(14.dp)
+                ) {
+                    Label(tr("منبع دریافت", "Source"), 16, bold = true)
+                    SourceChips()
+                    if (importing) LinearProgressIndicator(Modifier.fillMaxWidth())
+                    if (source == Source.File) {
+                        Button(
+                            { picker.launch(arrayOf("*/*")) },
+                            enabled = !importing && progress.isEmpty(),
+                        ) {
+                            Label(tr("انتخاب فایل", "Choose file"), color = cs.onPrimary)
+                        }
+                    } else {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        ) {
+                            if (queue != null)
+                                Button({ queue?.cancel() }) {
+                                    Label(tr("توقف همه", "Pause all"), color = cs.onPrimary)
+                                }
+                            else
+                                Button(
+                                    { pending = toGet },
+                                    enabled = toGet.isNotEmpty() && progress.isEmpty() && !importing,
+                                ) {
+                                    Label(
+                                        tr("دریافت همه", "Get all") + " (" + num(toGet.size) + ")",
+                                        13,
+                                        cs.onPrimary,
+                                    )
+                                }
+                            TextButton({ refreshDirectory() }, enabled = !importing) {
+                                Label(tr("تازه‌سازی فهرست", "Refresh list"), 13, cs.primary)
+                            }
+                        }
+                    }
+                }
+            }
+        item {
+            Field(poetQuery, tr("جست‌وجوی شاعر", "Find a poet")) { poetQuery = it }
+            ChoiceRow(
+                centuries.map {
+                    if (it == 0) tr("همهٔ قرن‌ها", "All centuries")
+                    else tr("قرن ", "Century ") + num(it)
+                },
+                centuries.indexOf(century),
+            ) {
+                century = centuries[it]
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Label(
-                    num(installed.size) +
-                        tr(" شاعر  ·  ", " poets  ·  ") +
-                        num(installed.sumOf { it.count }) +
+                    num(results.size) +
+                        tr(" شاعر", " poets") +
+                        "  ·  " +
+                        num(installed.sumOf { library.count(it) }) +
                         tr(" اثر آفلاین", " offline works"),
-                    14,
+                    13,
                     cs.primary,
+                    mod = Modifier.weight(1f),
+                )
+                FilterChip(
+                    localOnly,
+                    { localOnly = !localOnly },
+                    { Label(tr("روی گوشی", "On device"), 13) },
                 )
             }
-        else
-            item {
-                Label(
-                    tr(
-                        "فقط هنگام دریافت از اینترنت استفاده می‌شود. شعرهای دریافت‌شده همیشه آفلاین در دسترس‌اند.",
-                        "Only downloads use the internet. Installed poems are available offline.",
-                    ),
-                    14,
-                    cs.onSurfaceVariant,
-                )
-            }
+        }
+        if (status.isNotEmpty()) item { Label(status, 13, cs.primary) }
         if (results.isEmpty()) item { Empty(tr("شاعری پیدا نشد", "No poet found")) }
         items(results, key = { it.key }) { p ->
             val has = p in installed
             val percent = progress[p.key]
+            val size = if (source == Source.Mirror || p.archive == 0) p.bytes else p.archive
+            val count =
+                if (has) library.count(p) else if (source == Source.Mirror) p.count else p.works
+            val allowed =
+                source != Source.File &&
+                    (source != Source.Mirror || p.sha.isNotEmpty()) &&
+                    (source != Source.Ganjoor || p.archive > 0)
             Row(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(cs.surfaceContainer)
                     .clickable(enabled = has) { open(Tab.Poet, p.key) }
-                    .padding(12.dp),
+                    .padding(10.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(7.dp),
             ) {
-                Seal(p.name, library.poets.indexOf(p))
+                Portrait(p)
                 Column(Modifier.weight(1f)) {
-                    Label(p.name, 17, bold = true)
+                    Label(p.name, 16, bold = true)
                     Label(
-                        num(p.count) +
-                            tr(" اثر", " works") +
-                            " · " +
-                            if (has) tr("آفلاین", "Offline") else num(p.bytes / 1024) + " KB",
+                        listOfNotNull(
+                                if (p.century > 0) tr("قرن ", "C. ") + num(p.century) else null,
+                                if (count > 0) num(count) + tr(" اثر", " works") else null,
+                                if (has) tr("آفلاین", "Offline")
+                                else if (size > 1) num((size + 1023) / 1024) + " KB" else null,
+                            )
+                            .joinToString(" · "),
                         12,
                         cs.onSurfaceVariant,
                     )
-                    if (percent != null)
+                    if (percent != null) {
                         LinearProgressIndicator(
                             progress = { percent },
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        Label(num((percent * 100).toInt()) + "%", 12)
+                    } else if (
+                        allowed &&
+                            remember(generation, progress.size) {
+                                library.partial(p).exists() ||
+                                    java.io.File(library.dir, p.key + ".mirror.part").exists()
+                            }
+                    )
+                        Label(tr("ادامهٔ دریافت", "Resume download"), 12, cs.primary)
                 }
-                when {
-                    percent != null ->
-                        Action(Icons.Outlined.Close, tr("لغو", "Cancel")) { jobs[p.key]?.cancel() }
-                    !has ->
+                if (percent != null)
+                    Action(Icons.Outlined.Pause, tr("توقف", "Pause")) { jobs[p.key]?.cancel() }
+                else if (!has) {
+                    if (allowed)
                         Action(Icons.Outlined.Download, tr("دریافت ", "Download ") + p.name) {
                             download(p)
                         }
-                    downloads ->
+                    else if (!downloads)
+                        Action(Icons.Outlined.FolderOpen, tr("انتخاب منبع", "Change source")) {
+                            open(Tab.Downloads)
+                        }
+                } else if (downloads) {
+                    if (allowed)
+                        Action(Icons.Outlined.Refresh, tr("به‌روزرسانی ", "Update ") + p.name) {
+                            download(p)
+                        }
+                    if (!p.bundled)
                         Action(Icons.Outlined.DeleteOutline, tr("حذف", "Remove"), cs.error) {
                             remove = p
                         }
-                    else -> Heart(p.key in favPoets) { toggle("favPoets", p.key) }
-                }
+                } else Heart(p.key in favPoets) { toggle("favPoets", p.key) }
             }
         }
+    }
+    pending?.let { list ->
+        val mb =
+            list.sumOf {
+                if (source == Source.Mirror || it.archive == 0) it.bytes else it.archive
+            } / 1048576 + 1
+        AlertDialog(
+            { pending = null },
+            title = { Label(tr("دریافت گروهی", "Batch download"), 18, bold = true) },
+            text = {
+                Label(
+                    num(list.size) +
+                        tr(" مجموعه، حدود ", " volumes, about ") +
+                        num(mb) +
+                        tr(
+                            " مگابایت دانلود. برای نوشتن داده‌ها فضای بیشتری لازم است. تا پایان، برنامه را باز نگه دارید.",
+                            " MB to download. Allow extra storage and keep the app open.",
+                        )
+                )
+            },
+            confirmButton = {
+                TextButton({
+                    pending = null
+                    downloadAll(list)
+                }) {
+                    Label(tr("دریافت", "Download"), color = cs.primary)
+                }
+            },
+            dismissButton = { TextButton({ pending = null }) { Label(tr("انصراف", "Cancel")) } },
+        )
     }
     remove?.let { poet ->
         Confirm(
             tr("حذف مجموعهٔ ", "Remove ") +
                 poet.name +
-                tr("؟ یادداشت‌ها و نشان‌ها حفظ می‌شوند.", "? Saved items and notes are kept."),
+                tr("؟ یادداشت‌ها و نشان‌ها حفظ می‌شوند.", "? Notes and bookmarks will be kept."),
             { remove = null },
         ) {
             remove(poet)
@@ -320,7 +522,7 @@ fun ReaderModel.Author(p: Poet) {
                 Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Seal(p.name, library.poets.indexOf(p))
+                    Portrait(p)
                     Spacer(Modifier.width(14.dp))
                     Label(p.full, 17, bold = true, mod = Modifier.weight(1f))
                     Heart(p.key in favPoets) { toggle("favPoets", p.key) }
@@ -349,7 +551,7 @@ fun ReaderModel.Author(p: Poet) {
                     }
             }
         }
-        item { Section(tr("آثار", "Works") + "  ·  " + num(p.count)) }
+        item { Section(tr("آثار", "Works") + "  ·  " + num(library.count(p))) }
         if (books == null) item { Busy() }
         items(books.orEmpty()) { (name, count) ->
             RowButton(name, num(count) + tr(" اثر", " works"), Icons.Outlined.Book) {

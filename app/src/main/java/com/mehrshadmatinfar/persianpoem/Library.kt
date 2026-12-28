@@ -2,12 +2,12 @@ package com.mehrshadmatinfar.persianpoem
 
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
+import androidx.compose.runtime.mutableStateListOf
 import java.io.File
 import java.io.InputStream
-import java.net.URL
 import java.security.MessageDigest
 import java.util.zip.GZIPInputStream
-import javax.net.ssl.HttpsURLConnection
+import java.util.zip.ZipInputStream
 import kotlin.coroutines.coroutineContext
 import kotlinx.coroutines.ensureActive
 import org.json.JSONArray
@@ -22,6 +22,10 @@ data class Poet(
     val size: Int,
     val sha: String,
     val bundled: Boolean,
+    val number: Int = 0,
+    val century: Int = 0,
+    val archive: Int = 0,
+    val works: Int = 0,
 ) {
     val fileName
         get() = "$key.db.gz"
@@ -68,7 +72,7 @@ fun normal(text: String) = buildString {
 }
 
 class Library(private val ctx: Context) {
-    val poets =
+    private val packs =
         JSONArray(ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }).let { a ->
             List(a.length()) { i ->
                 a.getJSONObject(i).run {
@@ -86,40 +90,123 @@ class Library(private val ctx: Context) {
                 }
             }
         }
-    val byKey = poets.associateBy { it.key }
+    private val prefs = ctx.getSharedPreferences("volumes", Context.MODE_PRIVATE)
+    val poets = mutableStateListOf<Poet>()
+    val byKey = linkedMapOf<String, Poet>()
+    private val faces = mutableMapOf<String, ByteArray>()
+
+    init {
+        val all =
+            JSONArray(ctx.assets.open("directory.json").bufferedReader().use { it.readText() })
+        val fallback = packs.associateBy { it.key }
+        for (i in 0 until all.length()) {
+            val row = all.getJSONObject(i)
+            val key = row.getString("key")
+            val p =
+                fallback[key]
+                    ?: Poet(
+                        key,
+                        row.getString("name"),
+                        row.getString("full"),
+                        row.getString("bio"),
+                        row.getInt("works"),
+                        0,
+                        0,
+                        "",
+                        false,
+                    )
+            byKey[key] =
+                p.copy(
+                    number = row.getInt("number"),
+                    century = row.getInt("century"),
+                    archive = row.getInt("archive"),
+                    works = row.getInt("works"),
+                )
+        }
+        poets.addAll(
+            byKey.values.sortedBy { p ->
+                packs.indexOfFirst { it.key == p.key }.let { if (it < 0) 1000 else it }
+            }
+        )
+        appendNew(prefs.getString("directory", null))
+    }
+
+    fun appendNew(text: String?) {
+        if (text == null) return
+        val list = org.json.JSONObject(text).getJSONArray("Poets")
+        require(list.length() in 1..2000)
+        for (i in 0 until list.length()) {
+            val obj = list.optJSONObject(i) ?: continue
+            val k = obj.optString("FullUrl").removePrefix("/")
+            val id = obj.optInt("Id")
+            val name = obj.optString("Nickname").take(80)
+            if (
+                k.matches(Regex("[a-z0-9_-]{1,60}")) &&
+                    id > 0 &&
+                    name.isNotBlank() &&
+                    k !in byKey &&
+                    byKey.values.none { it.number == id }
+            ) {
+                val p = Poet(k, name, name, "", 0, 0, 0, "", false, id, archive = 1)
+                byKey[k] = p
+                poets.add(p)
+            }
+        }
+        if (prefs.getString("directory", null) != text)
+            prefs.edit().putString("directory", text).apply()
+    }
+
+    fun portrait(p: Poet) = faces[p.key]
+
     val dir = File(ctx.noBackupFilesDir, "poetry").apply { mkdirs() }
 
-    private fun file(p: Poet) = File(dir, p.key + "-" + p.sha + ".db")
+    private fun baseFile(p: Poet) = File(dir, p.key + "-" + p.sha + ".db")
 
-    fun installed(p: Poet) = file(p).length() == p.size.toLong()
+    fun overrideFile(p: Poet) = File(dir, p.key + ".ganjoor.db")
+
+    private fun file(p: Poet) = overrideFile(p).takeIf { it.isFile } ?: baseFile(p)
+
+    fun count(p: Poet) = if (overrideFile(p).isFile) prefs.getInt(p.key, p.works) else p.count
+
+    fun rememberCount(p: Poet, n: Int) {
+        prefs.edit().putInt(p.key, n).apply()
+    }
+
+    fun installed(p: Poet) =
+        overrideFile(p).isFile || (p.size > 0 && baseFile(p).length() == p.size.toLong())
 
     fun remove(p: Poet) {
         check(!p.bundled)
-        check(file(p).delete())
+        overrideFile(p).delete()
+        baseFile(p).delete()
+        check(!installed(p))
     }
 
-    suspend fun initialize() {
-        for (p in poets) if (p.bundled && !installed(p))
+    fun originalSummaries(p: Poet): Map<Int, Pair<String, String>> {
+        return SQLiteDatabase.openDatabase(
+                baseFile(p).path,
+                null,
+                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+            )
+            .use { db ->
+                db.rawQuery("SELECT id,meter,summary FROM poems", null).use { c ->
+                    buildMap {
+                        while (c.moveToNext()) put(c.getInt(0), c.getString(1) to c.getString(2))
+                    }
+                }
+            }
+    }
+
+    suspend fun initialize(loadFaces: Boolean = true) {
+        for (p in poets) if (p.bundled && baseFile(p).length() != p.size.toLong())
             ctx.assets.open(p.key + ".db.pp").use { install(p, it) {} }
-    }
-
-    // This is the only network entry point, called by an explicit download action.
-    suspend fun download(p: Poet, progress: (Float) -> Unit) {
-        require(!p.bundled && byKey[p.key] == p)
-        val url =
-            "https://raw.githubusercontent.com/mehrshadmatinfar/Persian-Poem/main/packs/" +
-                p.fileName
-        val c = URL(url).openConnection() as HttpsURLConnection
-        try {
-            c.connectTimeout = 15000
-            c.readTimeout = 25000
-            c.instanceFollowRedirects = false
-            c.setRequestProperty("Accept-Encoding", "identity")
-            check(c.responseCode == 200)
-            c.inputStream.use { install(p, it, progress) }
-        } finally {
-            c.disconnect()
-        }
+        if (loadFaces)
+            ZipInputStream(ctx.assets.open("portraits.zip").buffered()).use { z ->
+                while (true) {
+                    val entry = z.nextEntry ?: break
+                    faces[entry.name.substringBeforeLast('.')] = z.readBytes()
+                }
+            }
     }
 
     suspend fun install(p: Poet, source: InputStream, progress: (Float) -> Unit) {
@@ -150,7 +237,7 @@ class Library(private val ctx: Context) {
                 }
             }
             coroutineContext.ensureActive()
-            check(tmp.renameTo(file(p)))
+            check(tmp.renameTo(baseFile(p)))
         } finally {
             tmp.delete()
             packed.delete()
@@ -182,7 +269,7 @@ class Library(private val ctx: Context) {
         full: Boolean = false,
     ) =
         query(key) { db ->
-            val more = if (full) ",body,meter,summary,url" else ""
+            val more = if (full) ",body,meter,summary,url" else ",url"
             db.rawQuery("SELECT id,seq,title,first,book$more FROM poems $clause", args).use { c ->
                 buildList {
                     fun value(i: Int) = if (full) c.getString(i) else ""
@@ -197,7 +284,7 @@ class Library(private val ctx: Context) {
                             value(5),
                             value(6),
                             value(7),
-                            value(8),
+                            c.getString(if (full) 8 else 5).orEmpty(),
                         )
                     )
                 }
