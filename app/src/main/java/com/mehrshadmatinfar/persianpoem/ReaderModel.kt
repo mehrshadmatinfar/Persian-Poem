@@ -43,25 +43,28 @@ data class Settings(
     val motion: Boolean = true,
     val en: Boolean = false,
     val paired: Boolean = false,
+    val accent: Int = 0,
 )
 
 class ReaderModel(app: Application) : AndroidViewModel(app) {
     val library = Library(app)
     private val prefs = app.getSharedPreferences("reader", Context.MODE_PRIVATE)
-    var settings by
-        mutableStateOf(
-            Settings(
-                prefs.getInt("theme", 0),
-                prefs.getInt("font", 0),
-                prefs.getInt("size", 21),
-                prefs.getInt("gap", 16),
-                prefs.getBoolean("numbers", true),
-                prefs.getBoolean("keep", false),
-                prefs.getBoolean("motion", true),
-                prefs.getBoolean("en", false),
-                prefs.getBoolean("paired", false),
-            )
+
+    private fun loadSettings() =
+        Settings(
+            prefs.getInt("theme", 0),
+            prefs.getInt("font", 0),
+            prefs.getInt("size", 21),
+            prefs.getInt("gap", 16),
+            prefs.getBoolean("numbers", true),
+            prefs.getBoolean("keep", false),
+            prefs.getBoolean("motion", true),
+            prefs.getBoolean("en", false),
+            prefs.getBoolean("paired", false),
+            prefs.getInt("accent", 0),
         )
+
+    var settings by mutableStateOf(loadSettings())
         private set
 
     fun change(s: Settings) {
@@ -69,6 +72,7 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         prefs
             .edit()
             .putInt("theme", s.theme)
+            .putInt("accent", s.accent)
             .putInt("font", s.font)
             .putInt("size", s.size)
             .putInt("gap", s.gap)
@@ -233,9 +237,8 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         viewModelScope.launch { transfer(p, selected) }
     }
 
-    fun downloadAll(list: List<Poet>) {
+    fun downloadAll(list: List<Poet>, selected: Source = source) {
         if (queue != null || list.isEmpty()) return
-        val selected = source
         queue =
             viewModelScope.launch(start = CoroutineStart.LAZY) {
                 var failed = 0
@@ -360,6 +363,28 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         if (value.isNotBlank()) notes.add(0, ref)
         write("notes", notes)
         revision++
+    }
+
+    var restored by mutableIntStateOf(0)
+
+    fun reloadBackup() {
+        settings = loadSettings()
+        source = Source.entries[prefs.getInt("source", 0)]
+        mapOf(
+                "notes" to notes,
+                "hearts" to hearts,
+                "pins" to pins,
+                "recent" to recent,
+                "fortunes" to fortunes,
+                "favPoets" to favPoets,
+            )
+            .forEach { (k, v) ->
+                v.clear()
+                v.addAll(list(k))
+            }
+        restored++
+        revision++
+        Daily.schedule(getApplication())
     }
 
     fun position(ref: String) = prefs.getInt("at.$ref", 0)

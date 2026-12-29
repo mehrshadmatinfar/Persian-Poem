@@ -28,10 +28,19 @@ import kotlinx.coroutines.*
 // A miniature landscape drawn at screen resolution.
 @Composable
 fun BoxScope.Garden() {
+    val accent = LocalReader.current.settings.accent
+    val base = tones[accent]
+    fun tone(orig: Color, b: Float) =
+        if (accent == 0) orig
+        else lerp(base, if (b < 0) Color.Black else Color.White, kotlin.math.abs(b))
     Canvas(Modifier.matchParentSize()) {
         val w = size.width
         val h = size.height
-        drawRect(Brush.verticalGradient(listOf(Color(0xff073e3a), Color(0xff126658))))
+        drawRect(
+            Brush.verticalGradient(
+                listOf(tone(Color(0xff073e3a), -.53f), tone(Color(0xff126658), -.07f))
+            )
+        )
         drawCircle(gold, w * .048f, Offset(.15f * w, .74f * h))
         for (i in 1..29) {
             drawCircle(
@@ -57,7 +66,14 @@ fun BoxScope.Garden() {
                     lineTo(w, h)
                     close()
                 }
-            drawPath(path, listOf(Color(0xff428778), Color(0xff215e57), Color(0xff093e39))[i])
+            drawPath(
+                path,
+                listOf(
+                    tone(Color(0xff428778), .25f),
+                    tone(Color(0xff215e57), -.13f),
+                    tone(Color(0xff093e39), -.42f),
+                )[i],
+            )
         }
         for ((x, y) in listOf(.04f to .54f, .085f to .69f, .93f to .61f, .967f to .49f)) {
             val center = x * w
@@ -70,7 +86,7 @@ fun BoxScope.Garden() {
                     cubicTo(center - r, base, center - r, top + h * .2f, center, top)
                     cubicTo(center + r, top + h * .2f, center + r, base, center, base)
                 }
-            drawPath(p, Color(0xff063732))
+            drawPath(p, tone(Color(0xff063732), -.58f))
             drawLine(
                 gold.copy(alpha = .5f),
                 Offset(center, top + h * .12f),

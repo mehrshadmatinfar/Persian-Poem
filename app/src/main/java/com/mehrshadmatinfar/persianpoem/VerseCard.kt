@@ -46,6 +46,8 @@ data class Design(
     val signature: String = "",
     val photo: String = "",
     val jpeg: Boolean = false,
+    val document: Int = 0,
+    val fortune: Boolean = false,
 ) {
     fun json() =
         JSONObject()
@@ -72,6 +74,8 @@ data class Design(
                 put("signature", signature)
                 put("photo", photo)
                 put("jpeg", jpeg)
+                put("document", document)
+                put("fortune", fortune)
             }
             .toString()
 
@@ -101,6 +105,8 @@ data class Design(
                     getString("signature"),
                     getString("photo"),
                     getBoolean("jpeg"),
+                    optInt("document", 0).coerceIn(0, 2),
+                    optBoolean("fortune", false),
                 )
             }
     }
@@ -124,6 +130,7 @@ class VerseCard(
     verses: List<String>,
     author: String,
     private val image: Bitmap?,
+    private val ghazal: Poem? = null,
 ) {
     private val w = d.width.toFloat()
     private val h = d.height.toFloat()
@@ -142,7 +149,7 @@ class VerseCard(
             .filter { it.isNotBlank() }
             .joinToString("  ·  ")
     private val footer = if (byline.isBlank()) null else layout(byline, u * .032f, true)
-    private val gap = u * d.gap * .051f
+    private var gap = u * d.gap * .051f
     private val room = h - 2 * inset - (footer?.let { it.height + .04f * u } ?: 0f)
 
     private fun layout(s: String, px: Float, footer: Boolean = false): StaticLayout {
@@ -166,7 +173,28 @@ class VerseCard(
             .build()
     }
 
+    // The complete text and summary must fit the very same canvas, including the byline.
+    private fun fitFortune(p: Poem) {
+        val title = layout("فال حافظ  ·  " + p.title, u * .035f, true)
+        val header = layout("◆   تفسیر ادبی گنجور   ◆", u * .029f, true)
+        val body = p.verses.joinToString("\n")
+        fun blocks(size: Float) =
+            listOf(title, layout(body, size), header, layout(p.summary, size * .82f, true))
+        gap = min(u * (.013f + d.gap * .023f), room * .04f)
+        var low = .5f
+        var high = u * .055f * d.scale
+        repeat(13) {
+            val mid = (low + high) / 2
+            if (blocks(mid).sumOf { it.height } + 3 * gap <= room) low = mid else high = mid
+        }
+        pages[0].addAll(blocks(low))
+    }
+
     init {
+        if (d.fortune && ghazal != null) fitFortune(ghazal) else paginate(verses)
+    }
+
+    private fun paginate(verses: List<String>) {
         var used = 0f
         for (v in verses) {
             val block = layout(v, u * (if (d.font == 2) .043f else .052f) * d.scale)
@@ -206,6 +234,21 @@ class VerseCard(
             )
         val cv = Canvas(bitmap)
         cv.scale(factor, factor)
+        paintPage(cv, index)
+        return bitmap
+    }
+
+    fun paintPage(cv: Canvas, index: Int) {
+        drawBackground(cv)
+        positions(index) { layout, x, y ->
+            cv.save()
+            cv.translate(x, y)
+            layout.draw(cv)
+            cv.restore()
+        }
+    }
+
+    private fun drawBackground(cv: Canvas) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val start = Color.parseColor(d.bg)
         if (d.mode == 2 && image != null) {
@@ -262,6 +305,9 @@ class VerseCard(
             cv.drawRect(-r, -r, r, r, paint)
             cv.restore()
         }
+    }
+
+    internal fun positions(index: Int, draw: (StaticLayout, Float, Float) -> Unit) {
         val blocks = pages[index.coerceIn(0, pages.lastIndex)]
         val height = blocks.sumOf { it.height } + gap * (blocks.size - 1)
         var y = inset + (room - height).coerceAtLeast(0f) * (.5f + d.dy)
@@ -272,18 +318,11 @@ class VerseCard(
                         u * .13f)
                     .coerceAtLeast(0f)
             val x = inset + if (d.align == 0) available * d.dx else 0f
-            cv.save()
-            cv.translate(x, y)
-            layout.draw(cv)
-            cv.restore()
+            draw(layout, x, y)
             y += layout.height + gap
         }
-        footer?.let {
-            cv.save()
-            cv.translate(inset, h - inset - it.height)
-            it.draw(cv)
-            cv.restore()
-        }
-        return bitmap
+        footer?.let { draw(it, inset, h - inset - it.height) }
     }
+
+    fun svg(page: Int, out: java.io.OutputStream) = Svg.write(c, d, this, page, image, out)
 }

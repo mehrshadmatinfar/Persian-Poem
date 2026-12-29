@@ -17,6 +17,16 @@ import org.robolectric.annotation.GraphicsMode
 class ReaderTest {
     @get:Rule val rule = createAndroidComposeRule<MainActivity>()
 
+    @After
+    fun clearLocalTestData() {
+        val c = rule.activity
+        for (name in listOf("reader", "daily", "studio", "scheduled", "volumes")) c
+            .getSharedPreferences(name, 0)
+            .edit()
+            .clear()
+            .commit()
+    }
+
     // Compose's virtual frame clock does not always drain Robolectric's paused Android looper.
     // Allow background database work to resume on Dispatchers.Main while waiting for UI state.
     private fun waitForUi(timeout: Long, condition: () -> Boolean) {
@@ -78,9 +88,7 @@ class ReaderTest {
             rule.onAllNodesWithText("حافظ · یادداشت").fetchSemanticsNodes().isNotEmpty()
         }
         rule.onNodeWithText("حافظ · یادداشت").performClick()
-        waitForUi(8000) {
-            rule.onAllNodesWithText("یادداشت").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForUi(8000) { rule.onAllNodesWithText("یادداشت").fetchSemanticsNodes().isNotEmpty() }
         capture("dark")
         rule.runOnIdle { m.root(Tab.Settings) }
         capture("settings")
@@ -99,9 +107,7 @@ class ReaderTest {
         rule.onNodeWithText("کتابخانه").performClick()
         capture("library")
         rule.onNodeWithText("حافظ").performClick()
-        waitForUi(6000) {
-            rule.onAllNodesWithText("غزلیات").fetchSemanticsNodes().isNotEmpty()
-        }
+        waitForUi(6000) { rule.onAllNodesWithText("غزلیات").fetchSemanticsNodes().isNotEmpty() }
         rule.onNodeWithText("غزلیات").performClick()
         waitForUi(6000) {
             rule.onAllNodesWithText("غزل شمارهٔ ۱").fetchSemanticsNodes().isNotEmpty()
@@ -120,8 +126,8 @@ class ReaderTest {
             m.root(Tab.Fortune)
         }
         capture("fortune")
-        rule.onNodeWithText("فال بگیر").performClick()
-        waitForUi(10000) { m.fortunes.isNotEmpty() }
+        rule.onNodeWithContentDescription("دیوان حافظ").performClick()
+        waitForUi(10000) { m.fortunes.isNotEmpty() && m.page.tab == Tab.Reader }
         assertEquals(Tab.Reader, m.page.tab)
         val volume = m.library.byKey.getValue("babataher")
         runBlocking {
@@ -148,8 +154,8 @@ class ReaderTest {
     fun catalogAndImport() {
         val m = readyModel()
         val lib = m.library
-        assertEquals(250, lib.poets.size)
-        assertEquals(145085, lib.poets.sumOf { it.works })
+        assertEquals(253, lib.poets.size)
+        assertEquals(145660, lib.poets.sumOf { it.works })
         assertEquals(217, lib.poets.count { lib.portrait(it) != null })
         rule.runOnIdle { m.open(Tab.Downloads) }
         capture("downloads")
@@ -157,7 +163,18 @@ class ReaderTest {
         val keys =
             if (System.getenv("GANJOOR_CHECK_ALL") == "1")
                 lib.poets.filter { it.archive > 0 }.map { it.key }
-            else listOf("hafez", "saadi", "babataher", "saeb", "naserkhosro", "shabestari")
+            else
+                listOf(
+                    "hafez",
+                    "saadi",
+                    "babataher",
+                    "saeb",
+                    "naserkhosro",
+                    "shabestari",
+                    "shrab-sphri",
+                    "mhdi-akhvan-sals",
+                    "ahmd-shamlv",
+                )
         try {
             runBlocking {
                 for (k in keys) {
@@ -284,6 +301,18 @@ class ReaderTest {
         assertEquals("image/jpeg", intent.type)
         assertEquals(android.content.Intent.ACTION_SEND_MULTIPLE, intent.action)
         assertEquals(2, intent.clipData!!.itemCount)
+        // FileProvider caches its root by authority. Keep the four formats in one
+        // installation because Robolectric creates a fresh cache directory per test.
+        val design = falDesign()
+        val fal = VerseCard(ctx, design, p.verses, "حافظ", null, p)
+        for ((key, mime) in listOf(1 to "image/svg+xml", 2 to "application/pdf")) {
+            val shared = shareCards(ctx, fal, design.copy(document = key), 0..0)
+            assertEquals(mime, shared.type)
+            assertEquals("content", shared.clipData!!.getItemAt(0).uri!!.scheme)
+        }
+        val multi = shareCards(ctx, pages, jpg.copy(jpeg=false, document=2), 0..1)
+        assertEquals(android.content.Intent.ACTION_SEND, multi.action)
+        assertEquals(1, multi.clipData!!.itemCount)
         rule.runOnIdle { m.read(p.ref) }
         waitForUi(8000) {
             rule.onAllNodesWithContentDescription("تصویر شعر").fetchSemanticsNodes().isNotEmpty()
@@ -300,23 +329,180 @@ class ReaderTest {
     fun holdingDivan() {
         val m = readyModel()
         rule.runOnIdle { m.root(Tab.Fortune) }
-        val button = rule.onNodeWithText("فال بگیر")
+        val button = rule.onNodeWithContentDescription("دیوان حافظ")
         button.assertExists()
         rule.mainClock.autoAdvance = false
         button.performTouchInput { down(center) }
         rule.mainClock.advanceTimeBy(1400)
         assertEquals(Tab.Fortune, m.page.tab)
-        val active = rule.onNodeWithText("غزل شمارهٔ ", substring = true)
+        val active = rule.onNodeWithText("غزل شمارهٔ ", substring = true, useUnmergedTree = true)
         val text =
             active
                 .fetchSemanticsNode()
                 .config[androidx.compose.ui.semantics.SemanticsProperties.Text]
                 .first()
                 .text
-        active.performTouchInput { up() }
+        button.performTouchInput { up() }
         rule.mainClock.advanceTimeBy(800)
         rule.mainClock.autoAdvance = true
-        waitForUi(5000) { m.fortunes.isNotEmpty() }
+        waitForUi(5000) { m.fortunes.isNotEmpty() && m.page.tab == Tab.Reader }
         assertEquals(text, m.library.poem(m.fortunes.first())!!.title)
+    }
+
+    @Test
+    fun restoreReadingAndAlerts() {
+        val m = readyModel()
+        val c = rule.activity
+        val ref = "hafez:2130:1"
+        rule.runOnIdle {
+            m.updateNote(ref, "یادداشت آزمایشی")
+            m.toggle("pins", ref)
+            m.change(m.settings.copy(accent = 3, theme = 2))
+            m.record("hafez:2130", true)
+            m.position("hafez:2130", 2)
+            c.getSharedPreferences("studio", 0)
+                .edit()
+                .putString("template1", falDesign(2).json())
+                .apply()
+            Daily.prefs(c)
+                .edit()
+                .putBoolean("randomEnabled", true)
+                .putString("times", "700,920,1320")
+                .apply()
+        }
+        val bytes = Backup.bytes(c, m.library)
+        val data = Backup.decode(bytes.inputStream())
+        assertTrue(
+            runCatching { Backup.decode(bytes.copyOf(bytes.size / 2).inputStream()) }.isFailure
+        )
+        assertTrue(
+            runCatching {
+                    Backup.decode(
+                        """{"format":"PersianPoem","version":1,"books":[],"daily":{},"studio":{},"reader":{"accent":999}}"""
+                            .byteInputStream()
+                    )
+                }
+                .isFailure
+        )
+        rule.runOnIdle {
+            m.updateNote(ref, "")
+            m.toggle("pins", ref)
+            m.clearHistory()
+            m.change(Settings())
+            Daily.prefs(c).edit().clear().apply()
+            Backup.apply(c, data)
+            m.reloadBackup()
+            assertEquals("یادداشت آزمایشی", m.note(ref))
+            assertEquals(3, m.settings.accent)
+            assertTrue(ref in m.pins)
+            assertTrue("hafez:2130" in m.fortunes)
+            assertEquals(2, m.position("hafez:2130"))
+            assertEquals(listOf(700, 920, 1320), Daily.slots(c))
+            assertEquals(
+                falDesign(2).json(),
+                c.getSharedPreferences("studio", 0).getString("template1", ""),
+            )
+        }
+    }
+
+    @Test
+    fun differentTimesAndWidget() {
+        val m = readyModel()
+        val ctx = rule.activity
+        org.robolectric.Shadows.shadowOf(ctx.application)
+            .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS)
+        rule.runOnIdle {
+            val am =
+                org.robolectric.Shadows.shadowOf(
+                    ctx.getSystemService(android.app.AlarmManager::class.java)
+                )
+            val prefs = Daily.prefs(ctx)
+            prefs
+                .edit()
+                .putBoolean("enabled", true)
+                .putBoolean("randomEnabled", true)
+                .putString("times", "540,600,1000,600")
+                .apply()
+            Daily.schedule(ctx)
+            assertEquals(4, am.scheduledAlarms.size)
+            prefs.edit().putString("times", "600,1000").apply()
+            Daily.schedule(ctx)
+            assertEquals(3, am.scheduledAlarms.size)
+            val first = Daily.random(ctx, m.library)
+            val second = Daily.random(ctx, m.library)
+            assertNotEquals(first.ref, second.ref)
+            Daily.notify(ctx, first, first.key, 600)
+            Daily.notify(ctx, second, second.key, 1000)
+            val nm = ctx.getSystemService(android.app.NotificationManager::class.java)
+            assertEquals(2, nm.activeNotifications.map { it.id }.distinct().size)
+            val view = ctx.layoutInflater.inflate(R.layout.poem_widget, null)
+            val spec = android.view.View.MeasureSpec.EXACTLY
+            view.measure(
+                android.view.View.MeasureSpec.makeMeasureSpec(960, spec),
+                android.view.View.MeasureSpec.makeMeasureSpec(432, spec),
+            )
+            view.layout(0, 0, 960, 432)
+            val b =
+                android.graphics.Bitmap.createBitmap(
+                    960,
+                    432,
+                    android.graphics.Bitmap.Config.ARGB_8888,
+                )
+            view.draw(android.graphics.Canvas(b))
+            System.getenv("READER_SNAPSHOTS")?.let { dir ->
+                File(dir, "widget.png").outputStream().use {
+                    b.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+            }
+            b.recycle()
+        }
+    }
+
+    @Test
+    fun falCardsAndDocuments() {
+        val m = readyModel()
+        val c = rule.activity
+        val p = m.library.poem("hafez:2130")!!
+        assertEquals(p.body, textOf(p, null, null))
+        assertEquals(p.verses[1] + "\n\n— حافظ", textOf(p, 1, "حافظ"))
+        val all =
+            if (System.getenv("CHECK_ALL_FAL") == "1") m.ghazals.map { m.library.poem(it.ref)!! }
+            else listOf(p)
+        all.forEachIndexed { i, poem ->
+            val design = falDesign(i % 4)
+            val card = VerseCard(c, design, poem.verses, "حافظ", null, poem)
+            assertEquals(1, card.count)
+            val parts = mutableListOf<String>()
+            card.positions(0) { layout, _, y ->
+                assertTrue(poem.ref, y >= 0f && y + layout.height <= design.height)
+                parts.add(layout.text.toString())
+            }
+            assertEquals(poem.verses.joinToString("\n"), parts[1])
+            assertEquals(poem.summary, parts.last())
+        }
+        val design = falDesign().copy(signature = "test <&>")
+        val card = VerseCard(c, design, p.verses, "حافظ", null, p)
+        val svg = java.io.ByteArrayOutputStream()
+        card.svg(0, svg)
+        val xml =
+            javax.xml.parsers.DocumentBuilderFactory.newInstance()
+                .newDocumentBuilder()
+                .parse(svg.toByteArray().inputStream())
+        assertTrue(xml.getElementsByTagName("text").length > 10)
+        assertTrue(xml.documentElement.textContent.contains("test <&>"))
+        val pdf = java.io.ByteArrayOutputStream()
+        writePdf(card, design, 0..0, pdf)
+        assertTrue(String(pdf.toByteArray().take(4).toByteArray()) == "%PDF")
+        System.getenv("READER_SNAPSHOTS")?.let { dir ->
+            File(dir, "sample.svg").writeBytes(svg.toByteArray())
+            File(dir, "sample.pdf").writeBytes(pdf.toByteArray())
+            repeat(4) { i ->
+                val bitmap = VerseCard(c, falDesign(i), p.verses, "حافظ", null, p).bitmap(0)
+                File(dir, "fal$i.png").outputStream().use {
+                    bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+                }
+                bitmap.recycle()
+            }
+        }
     }
 }

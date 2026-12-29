@@ -7,7 +7,6 @@ import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
 import androidx.compose.foundation.shape.*
-import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -81,9 +80,11 @@ fun ReaderModel.Fortune() {
             }
         }
     }
+    val divanLabel = tr("دیوان حافظ", "Divan of Hafez")
     val holdGesture =
         Modifier.semantics(mergeDescendants = true) {
                 role = Role.Button
+                contentDescription = divanLabel
                 onClick {
                     startRoll()
                     finishRoll()
@@ -129,7 +130,7 @@ fun ReaderModel.Fortune() {
                     center = true,
                 )
                 Label(
-                    "ای حافظ شیرازی\nتو محرم هر رازی\nتو را به خدا و به شاخ نبات ات قسم می دهم که هرچه صلاح و مصلحت می بینی برایم آشکار و آرزومی مرا برآورده سازی",
+                    "ای حافظ شیرازی\nتو محرم هر رازی\nتو را به خدا و به شاخ نباتت قسم می‌دهم که هرچه صلاح و مصلحت می‌بینی برایم آشکار و آرزوی مرا برآورده سازی",
                     17,
                     Color.White,
                     center = true,
@@ -264,36 +265,14 @@ fun ReaderModel.Fortune() {
                                 .padding(horizontal = 24.dp, vertical = 1.dp)
                         ) {
                             Label(
-                                num(pick!!.url.substringAfterLast("sh").toIntOrNull() ?: 1),
+                                tr("غزل شمارهٔ ", "Ghazal ") +
+                                    num(pick!!.url.substringAfterLast("sh").toIntOrNull() ?: 1),
                                 20,
                                 gold,
                                 true,
                             )
                         }
                 }
-            }
-        }
-        Spacer(Modifier.height(18.dp))
-        Box(
-            Modifier.fillMaxWidth()
-                .height(58.dp)
-                .clip(CircleShape)
-                .background(cs.primary)
-                .then(holdGesture),
-            contentAlignment = Alignment.Center,
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.AutoAwesome, null, tint = cs.onPrimary)
-                Spacer(Modifier.width(10.dp))
-                Label(
-                    if (pick == null) tr("فال بگیر", "Open the Divan")
-                    else
-                        tr("غزل شمارهٔ ", "Ghazal ") +
-                            num(pick!!.url.substringAfterLast("sh").toIntOrNull() ?: 1),
-                    17,
-                    cs.onPrimary,
-                    true,
-                )
             }
         }
         Spacer(Modifier.height(12.dp))

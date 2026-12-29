@@ -34,12 +34,53 @@ import kotlinx.coroutines.*
 private val dimensions =
     listOf(1080 to 1080, 1080 to 1350, 1080 to 1920, 1920 to 1080, 1080 to 1440, 1440 to 1080)
 
-private fun Design.ext() = if (jpeg) "jpg" else "png"
+private fun Design.ext() =
+    when (document) {
+        1 -> "svg"
+        2 -> "pdf"
+        else -> if (jpeg) "jpg" else "png"
+    }
 
-private fun Design.mime() = if (jpeg) "image/jpeg" else "image/png"
+private val falColors =
+    listOf(
+        listOf("#FAF3E2", "#FFFDF5", "#433A2B"),
+        listOf("#072F32", "#105047", "#F9EBCA"),
+        listOf("#132444", "#243658", "#FAEBCE"),
+        listOf("#FAEFEF", "#FFF8F5", "#65263F"),
+    )
+
+fun falDesign(index: Int = 0): Design {
+    val colors = falColors[index]
+    return Design(
+        width = 1440,
+        height = 2560,
+        bg = colors[0],
+        end = colors[1],
+        ink = colors[2],
+        fortune = true,
+        frame = index != 3,
+        spacing = 1.04f,
+        author = false,
+    )
+}
+
+private fun Design.mime() =
+    when (document) {
+        1 -> "image/svg+xml"
+        2 -> "application/pdf"
+        else -> if (jpeg) "image/jpeg" else "image/png"
+    }
 
 private fun writeImage(card: VerseCard, d: Design, page: Int, stream: OutputStream) {
     stream.use {
+        if (d.document == 1) {
+            card.svg(page, it)
+            return
+        }
+        if (d.document == 2) {
+            writePdf(card, d, page..page, it)
+            return
+        }
         val bitmap = card.bitmap(page)
         try {
             check(
@@ -90,9 +131,10 @@ fun shareCards(ctx: Context, card: VerseCard, d: Design, pages: IntRange): Inten
         ?.filter { it.lastModified() < System.currentTimeMillis() - 86400000L }
         ?.forEach { it.delete() }
     val files = ArrayList<Uri>()
-    for (index in pages) {
+    for (index in (if (d.document == 2) pages.first..pages.first else pages)) {
         val f = File.createTempFile("verse-" + (index + 1) + "-", "." + d.ext(), dir)
-        writeImage(card, d, index, f.outputStream())
+        if (d.document == 2) f.outputStream().use { writePdf(card, d, pages, it) }
+        else writeImage(card, d, index, f.outputStream())
         files.add(FileProvider.getUriForFile(ctx, ctx.packageName + ".files", f))
     }
     return Intent(if (files.size > 1) Intent.ACTION_SEND_MULTIPLE else Intent.ACTION_SEND).apply {
@@ -149,7 +191,12 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val prefs = remember { ctx.getSharedPreferences("studio", Context.MODE_PRIVATE) }
-    var style by rememberSaveable { mutableStateOf(Design(font = settings.font).json()) }
+    val canFal = p.key == "hafez" && p.url.startsWith("/hafez/ghazal/") && p.summary.isNotBlank()
+    var style by rememberSaveable {
+        mutableStateOf(
+            (if (canFal && selected < 0) falDesign() else Design(font = settings.font)).json()
+        )
+    }
     val d = remember(style) { Design.decode(style) }
     fun set(s: Design) {
         style = s.json()
@@ -160,6 +207,7 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
     var chosen by rememberSaveable {
         mutableStateOf(if (selected < 0) intArrayOf() else intArrayOf(selected))
     }
+    val isFal = all && canFal && d.fortune
     val verses =
         remember(all, chosen) { if (all) p.verses else chosen.sorted().map { p.verses[it] } }
     var background by remember { mutableStateOf<Bitmap?>(null) }
@@ -196,14 +244,14 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
             }
         }
     }
-    LaunchedEffect(d, verses, background, current) {
+    LaunchedEffect(d, verses, background, current, isFal) {
         card = null
         delay(60)
         val bg = background
         val idx = current
         val result =
             withContext(Dispatchers.Default) {
-                val renderer = VerseCard(ctx, d, verses, name, bg)
+                val renderer = VerseCard(ctx, d, verses, name, bg, if (isFal) p else null)
                 renderer to renderer.bitmap(idx, true)
             }
         preview = result.second
@@ -213,7 +261,10 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
     }
     fun export(share: Boolean, target: Uri? = null) {
         val renderer = card ?: return
-        val list = if (multi && target == null) 0 until renderer.count else current..current
+        val list =
+            if (multi && renderer.count <= 24 && (target == null || d.document == 2))
+                0 until renderer.count
+            else current..current
         exporting = true
         scope.launch {
             try {
@@ -224,9 +275,13 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                     )
                 } else {
                     withContext(Dispatchers.IO) {
-                        for (index in list) gallery(ctx, renderer, d, index, target)
+                        if (target != null && d.document == 2)
+                            requireNotNull(ctx.contentResolver.openOutputStream(target)).use {
+                                writePdf(renderer, d, list, it)
+                            }
+                        else for (index in list) gallery(ctx, renderer, d, index, target)
                     }
-                    toast(tr("تصویر ذخیره شد", "Saved image"))
+                    toast(tr("فایل ذخیره شد", "File saved"))
                 }
             } catch (e: Exception) {
                 toast(
@@ -255,6 +310,16 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
             ) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                     Action(Icons.Outlined.Close, tr("بستن", "Close")) { if (!exporting) close() }
+                    IconButton(
+                        { export(true) },
+                        enabled = card != null && !exporting && (d.mode != 2 || background != null),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Share,
+                            tr("ارسال خروجی", "Share file"),
+                            tint = cs.primary,
+                        )
+                    }
                     Label(tr("تصویر شعر", "Verse card"), 18, bold = true, mod = Modifier.weight(1f))
                     TextButton({ select = true }) {
                         Label(
@@ -324,6 +389,23 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                             Label(tr("همهٔ صفحات", "All pages"), 13)
                         } else LaunchedEffect(pageCount) { multi = false }
                     }
+                val formats =
+                    if (d.mode == 3) listOf("PNG", "SVG", "PDF")
+                    else listOf("PNG", "JPG", "SVG", "PDF")
+                ChoiceRow(formats, formats.indexOf(d.ext().uppercase())) { i ->
+                    val f = formats[i]
+                    set(
+                        d.copy(
+                            jpeg = f == "JPG",
+                            document =
+                                when (f) {
+                                    "SVG" -> 1
+                                    "PDF" -> 2
+                                    else -> 0
+                                },
+                        )
+                    )
+                }
                 ChoiceRow(
                     if (settings.en) listOf("Design", "Font", "Background", "Size", "Saved")
                     else listOf("طرح", "قلم", "زمینه", "ابعاد", "ذخیره‌ها"),
@@ -338,6 +420,61 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                     ) {
                         when (tab) {
                             0 -> {
+                                if (canFal) {
+                                    Toggle(
+                                        tr(
+                                            "غزل و تفسیر در یک تصویر",
+                                            "Ghazal and interpretation on one card",
+                                        ),
+                                        isFal,
+                                    ) {
+                                        if (it) all = true
+                                        current = 0
+                                        set(d.copy(fortune = it))
+                                    }
+                                    val falNames =
+                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose")
+                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ")
+                                    Row(
+                                        Modifier.horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
+                                    ) {
+                                        falColors.forEachIndexed { i, colors ->
+                                            Box(
+                                                Modifier.clip(RoundedCornerShape(12.dp))
+                                                    .background(
+                                                        Color(
+                                                            android.graphics.Color.parseColor(
+                                                                colors[0]
+                                                            )
+                                                        )
+                                                    )
+                                                    .clickable {
+                                                        all = true
+                                                        current = 0
+                                                        set(
+                                                            falDesign(i)
+                                                                .copy(
+                                                                    document = d.document,
+                                                                    jpeg = d.jpeg,
+                                                                    signature = d.signature,
+                                                                )
+                                                        )
+                                                    }
+                                                    .padding(horizontal = 13.dp, vertical = 9.dp)
+                                            ) {
+                                                Label(
+                                                    falNames[i],
+                                                    14,
+                                                    Color(
+                                                        android.graphics.Color.parseColor(colors[2])
+                                                    ),
+                                                    true,
+                                                )
+                                            }
+                                        }
+                                    }
+                                }
                                 Label(tr("قالب‌های آماده", "Presets"), 14, bold = true)
                                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                     itemsIndexed(palettes) { i, colors ->
@@ -467,12 +604,6 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                         Label(tr("ابعاد دلخواه", "Custom size"))
                                     }
                                 }
-                                ChoiceRow(
-                                    if (d.mode == 3) listOf("PNG") else listOf("PNG", "JPG"),
-                                    if (d.jpeg) 1 else 0,
-                                ) {
-                                    set(d.copy(jpeg = it == 1))
-                                }
                             }
                             4 -> {
                                 var revision by remember { mutableIntStateOf(0) }
@@ -537,11 +668,11 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                     Button({ export(true) }, Modifier.weight(1f), enabled = ok) {
                         Icon(Icons.Outlined.Share, null)
                         Spacer(Modifier.width(6.dp))
-                        Label(tr("اشتراک", "Share"), 14, cs.onPrimary)
+                        Label(tr("اشتراک‌گذاری", "Share"), 14, cs.onPrimary)
                     }
                     OutlinedButton(
                         {
-                            if (Build.VERSION.SDK_INT >= 29) export(false)
+                            if (Build.VERSION.SDK_INT >= 29 && d.document == 0) export(false)
                             else saveAs.launch("PersianPoem-" + (current + 1) + "." + d.ext())
                         },
                         Modifier.weight(1f),

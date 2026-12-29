@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
                 }
                 window.decorView.keepScreenOn = s.keep && model.page.tab == Tab.Reader
             }
-            MaterialTheme(colorScheme = palette) {
+            MaterialTheme(colorScheme = palette.tinted(s, dark)) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides
                         if (s.en) LayoutDirection.Ltr else LayoutDirection.Rtl,

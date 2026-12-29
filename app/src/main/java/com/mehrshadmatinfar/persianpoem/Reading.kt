@@ -44,6 +44,8 @@ fun ReaderModel.Read(page: Page) {
     var selected by rememberSaveable { mutableIntStateOf(-1) }
     var studio by rememberSaveable { mutableStateOf(false) }
     if (studio) Studio(p, selected) { studio = false }
+    var shareText by rememberSaveable { mutableStateOf(false) }
+    if (shareText) TextSharing(p, selected) { shareText = false }
     var tools by rememberSaveable { mutableStateOf(false) }
     var writing by rememberSaveable { mutableStateOf(false) }
     var info by rememberSaveable { mutableStateOf(false) }
@@ -121,7 +123,20 @@ fun ReaderModel.Read(page: Page) {
                     Label(p.book, 13, cs.primary, center = true)
                     Label(p.title, 20, bold = true, center = true)
                     if (p.meter.isNotBlank()) Label(p.meter, 12, cs.onSurfaceVariant, center = true)
-                    Label("◆", 12, cs.primary)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        TextButton({ shareText = true }) {
+                            Icon(Icons.Outlined.Share, null, Modifier.size(18.dp))
+                            Label(tr("  اشتراک متن", "  Share text"), 14, cs.primary)
+                        }
+                        if (p.key == "hafez" && p.summary.isNotBlank())
+                            TextButton({
+                                selected = -1
+                                studio = true
+                            }) {
+                                Icon(Icons.Outlined.AutoAwesome, null, Modifier.size(18.dp))
+                                Label(tr("  تصویر فال", "  Fortune card"), 14, cs.primary)
+                            }
+                    }
                 }
             }
             itemsIndexed(verses) { i, verse ->
@@ -209,7 +224,9 @@ fun ReaderModel.Read(page: Page) {
                 ) {
                     if (selected >= 0) {
                         Action(Icons.Outlined.Close, tr("بستن", "Close")) { selected = -1 }
-                        Label(tr("بیت ", "Verse ") + num(selected + 1), 14, cs.primary, true)
+                        Action(Icons.Outlined.Share, tr("اشتراک متن بیت", "Share verse text")) {
+                            shareText = true
+                        }
                         Heart(target in hearts) { toggle("hearts", target) }
                         Action(Icons.Outlined.Image, tr("تصویر بیت", "Verse image")) {
                             studio = true
@@ -225,7 +242,9 @@ fun ReaderModel.Read(page: Page) {
                         Action(Icons.Outlined.Shuffle, tr("تصادفی", "Random")) {
                             random(poet, true)
                         }
-                        Action(Icons.Outlined.Info, tr("مشخصات", "Source details")) { info = true }
+                        Action(Icons.Outlined.Share, tr("اشتراک متن شعر", "Share poem text")) {
+                            shareText = true
+                        }
                     }
                     Action(
                         if (target in pins) Icons.Filled.Bookmark
@@ -296,8 +315,15 @@ fun ReaderModel.Read(page: Page) {
                     Column(Modifier.verticalScroll(rememberScrollState())) {
                         Label(poet.name + " · " + p.book, 17, bold = true)
                         Label(p.title)
-                        Label("ganjoor.net" + p.url, 13, cs.primary)
-                        Label("CC BY-NC-SA 4.0", 13)
+                        if (p.url.startsWith("/")) {
+                            Label("ganjoor.net" + p.url, 13, cs.primary)
+                            Label("CC BY-NC-SA 4.0", 13)
+                        } else
+                            Label(
+                                tr("مجموعهٔ گنجور رومیزی", "Desktop Ganjoor collection"),
+                                13,
+                                cs.primary,
+                            )
                         Label(
                             tr(
                                 "برای افزودن یادداشت، نشانک یا علاقه‌مندی به یک بیت، آن را لمس کنید. با کشیدن انگشت به چپ یا راست بین شعرها حرکت کنید.",

@@ -1,6 +1,6 @@
 # Persian Poem
 
-**Android 8.0+ · Kotlin · Jetpack Compose · Material 3 · 0.2.0**
+**Android 8.0+ · Kotlin · Jetpack Compose · Material 3 · 0.3.0**
 
 Developer **Mehrshad Matinfar** · [GitHub](https://github.com/mehrshadmatinfar) · [Telegram @mehrshadmatinfar](https://t.me/mehrshadmatinfar)
 
@@ -22,21 +22,25 @@ Persian Poem رایگان و بدون تبلیغات است. حساب کاربر
 - **خانه** — بیت روز، شعر تصادفی، شاعران محبوب و ادامهٔ مطالعه.
 - **کتابخانه** — روی نام شاعر بزنید تا زندگی‌نامه، کتاب‌ها و بخش‌های آن را ببینید. قلب کنار نام شاعر، او را به ابتدای فهرست می‌آورد. با نماد دریافت در بالای صفحه، بسته‌های اختیاری را مدیریت کنید.
 - **مطالعه** — برای انتخاب بیت، آن را لمس کنید. سپس می‌توانید آن را نشان کنید، به علاقه‌مندی‌ها اضافه کنید یا برایش یادداشت بنویسید. با کشیدن انگشت به چپ یا راست بین آثار حرکت کنید. از بالای صفحه، قلم، فاصله، شمارهٔ ابیات و نمایش دو مصرع کنار هم را تنظیم کنید.
-- **فال حافظ** — روی دیوان یا دکمهٔ «فال بگیر» انگشتتان را نگه دارید. تا وقتی انگشت روی صفحه است، دیوان ورق می‌خورد و شماره‌ها تغییر می‌کنند. با برداشتن انگشت، همان غزل باز می‌شود. غزل‌های فال از میان ۴۹۵ غزل انتخاب می‌شوند. در پایان غزل خلاصهٔ ادبی گنجور آمده است. این متن تعبیر اختصاصی فال نیست.
+- **فال حافظ** — روی دیوان انگشتتان را نگه دارید. تا وقتی انگشت روی صفحه است، دیوان ورق می‌خورد و شماره‌ها تغییر می‌کنند. با برداشتن انگشت، همان غزل باز می‌شود. غزل‌های فال از میان ۴۹۵ غزل انتخاب می‌شوند. در پایان غزل خلاصهٔ ادبی گنجور آمده است. این متن تعبیر اختصاصی فال نیست.
 - **جست‌وجو** — نام شاعر را از نوار فیلتر انتخاب کنید یا در تمام آثار نصب‌شده جست‌وجو کنید. با لمس نتیجه، بیت پیدا‌شده برجسته می‌شود.
 - **نشان‌ها** — علاقه‌مندی‌ها، نشانک‌ها، یادداشت‌ها، آخرین مطالعات و فال‌ها در این بخش نگهداری می‌شوند. حذف بسته، یادداشت‌ها و نشان‌های آن را حذف نمی‌کند. حذف برنامه یا پاک‌کردن دادهٔ آن، اطلاعات محلی را پاک می‌کند.
 
 - **تصویر شعر** — در صفحهٔ مطالعه، نماد تصویر را بزنید. می‌توانید کل شعر یا چند بیت دلخواه را انتخاب کنید. از ۱۲ قالب آماده، قلم‌های نسخ، وزیرمتن و نستعلیق، زمینهٔ ساده، گرادیان، عکس یا زمینهٔ شفاف استفاده کنید. برای تغییر اندازهٔ متن از دو انگشت استفاده کنید. محل متن، قاب، رنگ، فاصله، سایه و امضا قابل تنظیم‌اند. چهار طرح شخصی روی دستگاه ذخیره می‌شود.
-- **ذخیره و اشتراک** — از میان شش نسبت تصویر، از جمله مربع و استوری، انتخاب کنید یا ابعاد دلخواه بدهید. شعرهای بلند صفحه‌بندی می‌شوند. خروجی PNG یا JPG را ذخیره کنید یا از طریق منوی اشتراک اندروید بفرستید. زمینهٔ شفاف به PNG نیاز دارد. خروجی یکجای حداکثر ۲۴ صفحه پشتیبانی می‌شود. در اندروید ۸ و ۹ ذخیرهٔ محلی با انتخاب محل فایل و برای صفحهٔ جاری انجام می‌شود.
-- **ویجت** — صفحهٔ اصلی گوشی را نگه دارید و از فهرست ویجت‌ها Persian Poem را بیفزایید. لمس بیت، متن کامل را باز می‌کند. دکمهٔ کنار عنوان، بیت دیگری نشان می‌دهد.
-- **اعلان بیت روز** — در تنظیمات، اعلان را روشن و ساعت دلخواه را انتخاب کنید. «ارسال آزمایشی» را برای بررسی نمایش اعلان بزنید. در صورت نیاز، مجوز زمان‌بندی دقیق را از همان صفحه فعال کنید. بدون آن، اعلان ممکن است دیرتر برسد. بیت روز روی دستگاه انتخاب می‌شود.
+- **اشتراک متن** — نماد اشتراک در پایین صفحهٔ مطالعه، کل شعر یا بیت انتخابی را با نام شاعر یا بدون آن می‌فرستد.
+- **کارت فال** — روی «تصویر فال» بزنید. یکی از طرح‌های عاجی، یشم، لاجورد و گلبرگ را انتخاب کنید. متن کامل غزل و تفسیر ادبی گنجور در یک صفحه جا می‌گیرد. گزینهٔ نمایش تفسیر را برای طراحی آزاد خاموش کنید.
+- **ذخیره و اشتراک** — شش نسبت تصویر، ابعاد سفارشی و خروجی‌های PNG، JPG، SVG و PDF در دسترس هستند. ارسال به برنامه‌های دیگر از بالای ویرایشگر یا دکمهٔ پایین آن انجام می‌شود. صفحه‌های PDF به‌صورت تصویر با فشرده‌سازی بدون افت ذخیره می‌شوند و متنشان قابل انتخاب نیست. فایل SVG شامل متن برداری و قلم‌های تعبیه‌شده است. نمایش قلم‌ها به پشتیبانی نمایشگر بستگی دارد. شعرهای بلند به‌جز کارت فال صفحه‌بندی می‌شوند. حداکثر ۲۴ صفحه را می‌توان یکجا به اشتراک گذاشت. PDF می‌تواند چندصفحه‌ای باشد. ذخیرهٔ SVG و ذخیرهٔ تصویر در اندروید ۸ و ۹ برای صفحهٔ جاری انجام می‌شود.
+- **ظاهر** — در تنظیمات، یکی از هفت رنگ برنامه را مستقل از حالت روشن، تاریک، مشکی، کاغذی یا سیستم انتخاب کنید.
+- **ویجت** — پیش‌نمایش را در تنظیمات ببینید. صفحهٔ اصلی گوشی را نگه دارید و از فهرست ویجت‌ها Persian Poem را بیفزایید. لمس بیت، متن کامل را باز می‌کند. دکمهٔ کنار عنوان، بیت دیگری نشان می‌دهد.
+- **اعلان‌ها** — برای شعر روز یک ساعت مشخص کنید. برای شعر تصادفی از مجموعه‌های روی گوشی، تا ۲۴ زمان دلخواه روزانه تعریف کنید. هر دو بخش مستقل‌اند و ارسال آزمایشی دارند. مجوز اعلان و در صورت نیاز مجوز زمان‌بندی دقیق را فعال کنید.
+- **پشتیبان‌گیری و بازیابی** — از تنظیمات یک فایل JSON بسازید. فایل شامل یادداشت‌ها، نشان‌ها، علاقه‌مندی‌ها، سابقهٔ خواندن و فال، محل مطالعه، تنظیمات، ساعت‌ها، قالب‌ها و فهرست مجموعه‌هاست. فایل رمزگذاری نشده و شخصی است. بازیابی پس از تأیید، داده‌های شخصی فعلی را جایگزین می‌کند. عکس‌های شخصی را دوباره انتخاب کنید. متن کتاب‌ها در پشتیبان نیست. برای دریافت کتاب‌های غایب از دکمهٔ دریافت دوباره استفاده کنید. فایل‌های محلی را جداگانه نگه دارید.
 
 ### دریافت آثار گنجور
 
-فهرست اولیه شامل ۲۵۰ شاعر، ۲۱۷ تصویر و ۱۴۵٬۰۸۵ مدخل از جمله شعر، نثر و بخش‌های کتاب است. مدخل‌های بدون متن وارد نمی‌شوند. فهرست را می‌توان با نام شاعر، قرن تقریبی قمری و وضعیت نصب فیلتر کرد. در «دریافت مجموعه‌ها»، منبع را برگزینید.
+برای دریافت آثار سهراب سپهری، مهدی اخوان ثالث و احمد شاملو، منبع خودکار یا گنجور را انتخاب کنید. فهرست اولیه شامل ۲۵۳ شاعر، ۲۱۷ تصویر و ۱۴۵٬۶۶۰ مدخل از جمله شعر، نثر و بخش‌های کتاب است. مدخل‌های بدون متن وارد نمی‌شوند. فهرست را می‌توان با نام شاعر، قرن تقریبی قمری و وضعیت نصب فیلتر کرد. در «دریافت مجموعه‌ها»، منبع را برگزینید.
 
 - **خودکار** ابتدا بستهٔ رسمی گنجور را می‌گیرد. برای مجموعه‌های دارای نسخهٔ پشتیبان در صورت نبود بسته یا شکست دریافت اولیه، گیت‌هاب را امتحان می‌کند.
-- **گنجور** برای ۲۴۹ شاعر بستهٔ مستقیم دارد. **گیت‌هاب** ۲۰ مجموعهٔ منتخب دارد که شامل پنج مجموعهٔ همراه و یک مجموعهٔ فاقد بستهٔ مستقیم هم می‌شود. تعداد آثار دو منبع گاهی متفاوت است.
+- **گنجور** برای ۲۵۲ شاعر بستهٔ مستقیم دارد. **گیت‌هاب** ۲۰ مجموعهٔ منتخب دارد که شامل پنج مجموعهٔ همراه و یک مجموعهٔ فاقد بستهٔ مستقیم هم می‌شود. تعداد آثار دو منبع گاهی متفاوت است.
 - **فایل** برای ورود فایل تک‌شاعری گنجور با فرمت ZIP، GDB یا SQLite سازگار و نیز بسته‌های فشردهٔ شناخته‌شدهٔ برنامه است.
 - «دریافت همه» روی نتایج فیلترشده عمل می‌کند. برای دریافت گروهی، برنامه را باز نگه دارید. ادامهٔ دانلود متوقف‌شده به پشتیبانی منبع از دریافت بخشی از فایل وابسته است. با دکمهٔ به‌روزرسانی کنار نام هر شاعر می‌توان نسخهٔ موجود در منبع انتخابی را دوباره دریافت کرد. دریافت ناموفق، نسخهٔ نصب‌شده را نگه می‌دارد.
 
@@ -50,14 +54,17 @@ Persian Poem رایگان و بدون تبلیغات است. حساب کاربر
 | خیام | رباعیات | ۱۷۸ |
 | فردوسی | شاهنامه | ۸۵۷ |
 
-**نسخهٔ آزمایشی ۰٫۲٫۰** با شناسهٔ جداگانه نصب می‌شود. نسخهٔ ۰٫۱٫۰ و یادداشت‌های آن را نگه دارید. اطلاعات شخصی بین این دو نصب منتقل نمی‌شود.
+نسخهٔ ۰٫۳٫۰ نخستین نسخهٔ دارای امضای انتشار است و کنار نصب‌های آزمایشی قبلی قرار می‌گیرد. داده‌های نصب‌های قبلی منتقل نمی‌شوند. قبل از حذف آن‌ها، داده‌های دلخواهتان را نگه دارید.
 
 </div>
 
 <p align="center">
   <img src="docs/downloads.png" alt="Ganjoor download manager" width="26%">
-  <img src="docs/card.png" alt="Offline image export in Nastaliq" width="45%">
+  <img src="docs/fortune-card.png" alt="Complete ghazal and commentary" width="31%">
+  <img src="docs/settings.png" alt="Seven color choices" width="26%">
 </p>
+
+<p align="center"><img src="docs/widget.png" alt="Widget preview" width="42%"></p>
 
 ## Android developer guide
 
@@ -72,16 +79,29 @@ Use JDK 17, Android SDK platform 35 and build tools 35.0.0. Set ANDROID_HOME or 
 python3 tools/check.py app/build/outputs/apk/debug/app-debug.apk
 ```
 
-On Windows use `gradlew.bat` and `py`. Debug builds live in `app/build/outputs/apk/debug/` and use `com.mehrshadmatinfar.persianpoem.preview`. This allows testing alongside 0.1.0. The two installs have independent storage. Keep signing keys private and use the same key for subsequent updates to a given package.
+On Windows use `gradlew.bat` and `py`. The debug variant has a separate `.debug` suffix.
 
-Robolectric tests exercise the Compose reader, offline search, notes, Hafez press and release, widget, reminders, image rendering and Android sharing. To test Ganjoor imports set `GANJOOR_ZIPS` to the absolute directory containing the source archives. Add `GANJOOR_CHECK_ALL=1` to exercise all 249 archives from this snapshot. Run tests with `--rerun-tasks` when changing this environment. Set `READER_SNAPSHOTS` to an existing output directory to capture test images.
+### Signed updates
+
+Keep the application ID `com.mehrshadmatinfar.persianpoem.reader` and increase `versionCode` for each release. Version 0.3.0 uses code 3. The public signing certificate fingerprint is pinned in `tools/verify_release.py`.
+
+In Android Studio choose **Build → Generate Signed Bundle / APK → APK**, select the existing private PKCS12 keystore and alias `persian-poem`, enter the keystore password for both password fields and build the release variant. Keep the keystore and password separate and outside Git. For automated signing provide `PP_KEYSTORE` (absolute path) and `PP_PASSWORD` through private environment variables. Without these variables the Gradle release build is unsigned until signed manually.
+
+```sh
+./gradlew assembleRelease
+python3 tools/verify_release.py app/build/outputs/apk/release/app-release.apk
+```
+
+For later versions, append `--previous /path/to/last-release.apk` to verify both signatures and the version increase. Back up reading data, install over the old build and confirm settings, notes and downloads on a test device before distributing an update.
+
+Robolectric tests exercise the Compose reader, offline search, notes, Hafez press and release, widget, reminders, image rendering and Android sharing. To test Ganjoor imports set `GANJOOR_ZIPS` to the absolute directory containing the source archives. Add `GANJOOR_CHECK_ALL=1` to exercise all 252 archives from this snapshot. Set `CHECK_ALL_FAL=1` to check layout and content on all 495 ghazals. Run tests with `--rerun-tasks` when changing this environment. Set `READER_SNAPSHOTS` to an existing output directory to capture test images.
 
 ### Architecture and privacy
 
 - Persian and English UI with light, dark, black, sepia and system themes. Source poetry stays in Persian. Normalized search ignores spacing, punctuation, common letter variants and vowel marks.
-- Private preferences hold reading information, designs and alarm settings. Cloud backup is disabled. No analytics, advertising, accounts or remote notifications. The daily widget and the opt-in notification use the five built-in authors. Tapping either opens the poem. Exact alarm access is optional. Alarm times follow the device time zone.
+- Private preferences hold reading information, designs and alarm settings. Cloud backup is disabled. No analytics, advertising, accounts or remote notifications. The daily widget and daily reminder rotate through the five built-in authors. Random reminders sample installed books. Tapping either opens the poem. Exact alarm access is optional. Alarm times follow the device time zone.
 - An explicit download requests a ZIP from [Ganjoor](https://i.ganjoor.net/android/androidgdbs.xml). The importer opens the SQLite source read-only, checks the author and required tables, then builds and replaces a local index. Resuming uses HTTP Range with a stored ETag when supported. The smaller GitHub mirror checks bundled sizes and SHA-256 digests. Switching to a mirror selection can replace a larger collection with fewer entries.
-- “Refresh list” checks Ganjoor’s public data manifest via jsDelivr and appends new author names. A newly listed author may lack an Android archive. Hosts see ordinary request metadata and the requested file. Notes, bookmarks and searches stay on the device. Image creation works offline. Only the user selects a recipient app or opens an external contact link.
+- “Refresh list” checks Ganjoor’s public data manifest via jsDelivr and appends new author names. A newly listed author may lack an Android archive. Hosts see ordinary request metadata and the requested file. User-requested JSON exports contain personal information. The app never sends notes, searches or bookmarks to download hosts. Image creation works offline. Only the user selects a recipient app or opens an external contact link.
 
 ### Data and licensing
 

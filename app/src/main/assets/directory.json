@@ -2747,5 +2747,38 @@
   "century": 9,
   "archive": 0,
   "works": 328
+ },
+ {
+  "key": "shrab-sphri",
+  "number": 503,
+  "name": "سهراب سپهری",
+  "full": "سهراب سپهری",
+  "bio": "شاعر و نقاش اهل کاشان، سرایندهٔ «صدای پای آب» و «مسافر».",
+  "century": 14,
+  "archive": 114832,
+  "works": 136,
+  "digest": "3977ea65c982f0e77623c942025e0c0cf766e9746cb7ffc375c447d905fec9a7"
+ },
+ {
+  "key": "mhdi-akhvan-sals",
+  "number": 506,
+  "name": "مهدی اخوان ثالث",
+  "full": "مهدی اخوان ثالث",
+  "bio": "شاعر مشهدی با تخلص «م. امید»، سرایندهٔ «زمستان» و «آخر شاهنامه».",
+  "century": 14,
+  "archive": 157564,
+  "works": 116,
+  "digest": "503719263403c922d3e68cdbc8a0b5cbe038f63f02fe04382a0fee63dcd0baaf"
+ },
+ {
+  "key": "ahmd-shamlv",
+  "number": 502,
+  "name": "احمد شاملو",
+  "full": "احمد شاملو",
+  "bio": "شاعر و مترجم ایرانی با تخلص «الف. بامداد» و از پیشگامان شعر سپید.",
+  "century": 14,
+  "archive": 381574,
+  "works": 323,
+  "digest": "5d6d04bc4fe90f279d5c14329e4b1c91e6c9fb2927c001d9206a95c8eb30eb5a"
  }
 ]

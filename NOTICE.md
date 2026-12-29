@@ -15,3 +15,7 @@ Source: [Ganjoor contributors](https://ganjoor.net/), [ganjoor-data snapshot 2cd
 ## Additional data in 0.2
 
 The offline directory uses the same Ganjoor export, with century labels derived from the recorded lunar Hijri death year or, where absent, birth year. These dates are approximate. The portrait thumbnails are scaled WebP versions of the images supplied in the [Ganjoor Android GDB collections](https://i.ganjoor.net/android/androidgdbs.xml). Credit belongs to Ganjoor and the respective artists. Original images and externally retrieved collections retain their own terms.
+
+## Additional catalog entries in 0.3
+
+The records for Sohrab Sepehri (503), Mehdi Akhavan-Sales (506) and Ahmad Shamlou (502) point to [Ganjoor desktop collections](https://i.ganjoor.net/android/androidgdbs.xml). This repository and APK contain discovery metadata for these records. Their literary texts are obtained directly from Ganjoor on request. No project license is asserted over those texts.

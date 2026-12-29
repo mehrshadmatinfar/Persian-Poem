@@ -10,3 +10,9 @@ local.properties
 *.iml
 .DS_Store
 __pycache__/
+*.p12
+*.pem
+*.pfx
+*Password.txt
+keystore.properties
+signenv.sh
