@@ -74,10 +74,10 @@ fun ReaderModel.Read(page: Page) {
         if (next !in 1..library.count(poet)) return
         scope.launch {
             val nextRef = withContext(Dispatchers.IO) { library.at(poet, next).ref }
-            read(nextRef, 0, replace = true)
+            if (this@Read.page == page) read(nextRef, 0, replace = true)
         }
     }
-    BackHandler(selected != -1 || full) { if (selected != -1) selected = -1 else full = false }
+    BackHandler(this.page == page && (selected != -1 || full)) { if (selected != -1) selected = -1 else full = false }
     if (!full)
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 5.dp),
@@ -88,6 +88,7 @@ fun ReaderModel.Read(page: Page) {
                 Label(poet.name, 17, bold = true, lines = 1)
                 Label(p.title, 12, cs.onSurfaceVariant, lines = 1)
             }
+            RecitationAction(p, selected)
             Action(Icons.Outlined.Image, tr("تصویر شعر", "Verse card")) { studio = true }
             Heart(ref in hearts) { toggle("hearts", ref) }
             Action(Icons.Outlined.TextFields, tr("تنظیم مطالعه", "Reading options")) {

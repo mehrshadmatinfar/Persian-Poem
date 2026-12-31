@@ -29,10 +29,13 @@ import androidx.compose.ui.text.font.*
 import androidx.compose.ui.text.style.*
 import androidx.compose.ui.unit.*
 import androidx.core.view.WindowCompat
+import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
-    val model by viewModels<ReaderModel>()
+    val model by viewModels<ReaderModel> {
+        ViewModelProvider.AndroidViewModelFactory(application)
+    }
 
     private var requested by mutableStateOf<String?>(null)
 
@@ -69,6 +72,7 @@ class MainActivity : ComponentActivity() {
                     requested = null
                 }
             }
+            ObserveCivilDate(model)
             val s = model.settings
             val dark = if (s.theme == 0) isSystemInDarkTheme() else s.theme in 2..3
             val palette =
@@ -113,7 +117,7 @@ class MainActivity : ComponentActivity() {
                 }
                 window.decorView.keepScreenOn = s.keep && model.page.tab == Tab.Reader
             }
-            MaterialTheme(colorScheme = palette.tinted(s, dark)) {
+            MaterialTheme(colorScheme = palette.tinted(s, dark, model.festival)) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides
                         if (s.en) LayoutDirection.Ltr else LayoutDirection.Rtl,
@@ -256,7 +260,7 @@ fun Feed(state: LazyListState = rememberLazyListState(), content: LazyListScope.
 }
 
 @Composable
-fun ReaderModel.AppHeader(t: String, back: Boolean) {
+fun ReaderModel.AppHeader(page: Page, t: String, back: Boolean) {
     Row(
         Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -308,7 +312,7 @@ fun App(m: ReaderModel) =
             )
         val rootPage = stack.size == 1
         BackHandler(!rootPage || p.tab != Tab.Home) { back() }
-        val title =
+        fun title(p: Page) =
             when (p.tab) {
                 Tab.Home -> "Persian Poem"
                 Tab.Poet -> library.byKey.getValue(p.key).name
@@ -372,25 +376,61 @@ fun App(m: ReaderModel) =
                             }
                         }
                     } else {
-                        if (p.tab != Tab.Reader) AppHeader(title, !rootPage)
-                        if (p.tab == Tab.Reader) {
-                            key(p) { Read(p) }
-                        } else
-                            holder.SaveableStateProvider(p.tab.name + "|" + p.key + "|" + p.label) {
-                                when (p.tab) {
-                                    Tab.Home -> Home()
-                                    Tab.Library,
-                                    Tab.Downloads -> Shelves(p.tab == Tab.Downloads)
-                                    Tab.Poet -> Author(library.byKey.getValue(p.key))
-                                    Tab.Book -> Book(p.key, p.label)
-                                    Tab.Reader -> Unit
-                                    Tab.Fortune -> Fortune()
-                                    Tab.Search -> Search()
-                                    Tab.Saved -> Saved()
-                                    Tab.Settings -> Options()
-                                    Tab.Credits -> Credits()
+                        val direction =
+                            if (LocalLayoutDirection.current == LayoutDirection.Rtl) -1 else 1
+                        AnimatedContent(
+                            targetState = p to stack.size,
+                            modifier = Modifier.fillMaxSize(),
+                            label = "Page",
+                            transitionSpec = {
+                                if (!settings.motion) {
+                                    EnterTransition.None togetherWith ExitTransition.None
+                                } else {
+                                    val depth = targetState.second - initialState.second
+                                    val backward =
+                                        depth < 0 ||
+                                            (depth == 0 &&
+                                                tabs.indexOf(targetState.first.tab) <
+                                                    tabs.indexOf(initialState.first.tab))
+                                    val sign = if (backward) -direction else direction
+                                    val enter =
+                                        fadeIn(tween(145, 25)) +
+                                            slideInHorizontally(
+                                                tween(185, easing = LinearOutSlowInEasing)
+                                            ) {
+                                                sign * it / if (depth == 0) 22 else 14
+                                            }
+                                    val exit =
+                                        fadeOut(tween(95)) +
+                                            slideOutHorizontally(tween(125)) { -sign * it / 32 }
+                                    (enter togetherWith exit).using(null)
+                                }
+                            },
+                        ) { (route, depth) ->
+                            Column(Modifier.fillMaxSize()) {
+                                if (route.tab == Tab.Reader) {
+                                    Read(route)
+                                } else {
+                                    AppHeader(route, title(route), depth > 1)
+                                    val id = "${route.tab}|${route.key}|${route.label}"
+                                    holder.SaveableStateProvider(id) {
+                                        when (route.tab) {
+                                            Tab.Home -> Home()
+                                            Tab.Library,
+                                            Tab.Downloads -> Shelves(route.tab == Tab.Downloads)
+                                            Tab.Poet -> Author(library.byKey.getValue(route.key))
+                                            Tab.Book -> Book(route.key, route.label)
+                                            Tab.Reader -> Unit
+                                            Tab.Fortune -> Fortune()
+                                            Tab.Search -> Search()
+                                            Tab.Saved -> Saved()
+                                            Tab.Settings -> Options()
+                                            Tab.Credits -> Credits()
+                                        }
+                                    }
                                 }
                             }
+                        }
                     }
                 }
             }

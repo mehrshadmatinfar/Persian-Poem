@@ -27,19 +27,6 @@ import java.time.*
 import java.util.Locale
 import kotlinx.coroutines.*
 
-fun Library.daily(date: LocalDate = LocalDate.now()): Poem {
-    val today = date.toEpochDay().let { if (it < 0) -it else it }
-    val p = poets[(today % 5).toInt()]
-    val n = count(p)
-    val start = ((today * 757 + 31) % n).toInt()
-    // Keep long prose and section headings out of the small widget.
-    repeat(12) { i ->
-        val v = at(p, 1 + (start + i) % n)
-        if (v.verses.first().length in 16..104 && '\n' in v.verses.first()) return v
-    }
-    return at(p, 1 + start)
-}
-
 object Daily {
     const val OPEN = "persianpoem.open"
     const val NOTIFY = "persianpoem.notify"
@@ -184,7 +171,11 @@ object Daily {
         val view = RemoteViews(c.packageName, R.layout.poem_widget)
         view.setTextViewText(
             R.id.widget_title,
-            (if (random) "بیت تصادفی" else "بیت روز") + "  ·  " + name,
+            c.getString(
+                R.string.widget_heading,
+                c.getString(if (random) R.string.random_verse else R.string.daily_verse),
+                name,
+            ),
         )
         view.setTextViewText(R.id.widget_verse, v.verses.first().take(260))
         view.setOnClickPendingIntent(R.id.widget_root, open(c, v.ref, 1))
@@ -309,7 +300,7 @@ fun ReaderModel.DailySettings() {
     ) {
         Toggle(tr("ارسال شعر روز", "Daily poem"), enabled) { on ->
             askingRandom = false
-            if (on && !Daily.allowed(c) && Build.VERSION.SDK_INT >= 33)
+            if (on && !Daily.allowed(c))
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             else enable(on)
         }
@@ -345,7 +336,7 @@ fun ReaderModel.DailySettings() {
         Toggle(tr("ارسال شعر تصادفی", "Random poems"), randomOn) { on ->
             askingRandom = true
             if (on && times.isEmpty()) times = listOf(720)
-            if (on && !Daily.allowed(c) && Build.VERSION.SDK_INT >= 33)
+            if (on && !Daily.allowed(c))
                 permission.launch(Manifest.permission.POST_NOTIFICATIONS)
             else saveRandom(on)
         }
@@ -422,12 +413,18 @@ fun ReaderModel.DailySettings() {
         HorizontalDivider(Modifier.padding(vertical = 10.dp))
         Label(tr("پیش‌نمایش ویجت", "Widget preview"), 16, bold = true)
         AndroidView(
-            factory = { ctx -> LayoutInflater.from(ctx).inflate(R.layout.poem_widget, null) },
+            factory = { ctx ->
+                LayoutInflater.from(ctx).inflate(R.layout.poem_widget, android.widget.FrameLayout(ctx), false)
+            },
             modifier = Modifier.fillMaxWidth().height(170.dp).padding(vertical = 8.dp),
             update = { view ->
                 day?.let { verse ->
                     view.findViewById<android.widget.TextView>(R.id.widget_title).text =
-                        "بیت روز  ·  " + library.byKey.getValue(verse.key).name
+                        c.getString(
+                            R.string.widget_heading,
+                            c.getString(R.string.daily_verse),
+                            library.byKey.getValue(verse.key).name,
+                        )
                     view.findViewById<android.widget.TextView>(R.id.widget_verse).text =
                         verse.verses.first()
                 }

@@ -28,6 +28,11 @@ import kotlinx.coroutines.*
 // A miniature landscape drawn at screen resolution.
 @Composable
 fun BoxScope.Garden() {
+    val festival = LocalReader.current.festival
+    if (festival.hasScene) {
+        FestivalBackdrop(festival)
+        return
+    }
     val accent = LocalReader.current.settings.accent
     val base = tones[accent]
     fun tone(orig: Color, b: Float) =
@@ -128,7 +133,7 @@ fun ReaderModel.Home() {
                 Box(Modifier.fillMaxWidth().clip(soft).clickable { read(verse.ref, 0) }) {
                     Garden()
                     Column(
-                        Modifier.fillMaxWidth().padding(22.dp, 21.dp, 22.dp, 48.dp),
+                        Modifier.fillMaxWidth().padding(22.dp, 21.dp, 22.dp, if (festival.hasScene) 88.dp else 48.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Label(tr("✦   بیت روز   ✦", "✦   Verse of the day   ✦"), 13, gold, true)

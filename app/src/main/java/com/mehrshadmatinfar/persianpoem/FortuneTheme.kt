@@ -21,31 +21,61 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import java.time.LocalDate
 
-internal fun isLastWeekOfAzar(date: LocalDate): Boolean {
-    // Convert the device's civil date without applying a second time-zone offset.
-    val calendar = Calendar.getInstance(TimeZone.getTimeZone("UTC"), ULocale("fa_IR@calendar=persian"))
+internal enum class Festival {
+    None,
+    Azar,
+    Nowruz,
+    Fire,
+}
+
+internal fun festivalOn(date: LocalDate): Festival {
+    // A UTC midnight preserves the local civil date across changes in time zone.
+    val calendar =
+        Calendar.getInstance(TimeZone.getTimeZone("UTC"), ULocale("fa_IR@calendar=persian"))
     calendar.timeInMillis = date.toEpochDay() * 86_400_000L
-    return calendar.get(Calendar.MONTH) == 8 && calendar.get(Calendar.DAY_OF_MONTH) in 24..30
+    val day = calendar.get(Calendar.DAY_OF_MONTH)
+    return when (calendar.get(Calendar.MONTH)) {
+        0 -> if (day in 1..13) Festival.Nowruz else Festival.None
+        8 -> if (day in 24..30) Festival.Azar else Festival.None
+        11 -> {
+            val end =
+                date.plusDays((calendar.getActualMaximum(Calendar.DAY_OF_MONTH) - day).toLong())
+            val lastWednesday =
+                end.with(
+                    java.time.temporal.TemporalAdjusters.previousOrSame(
+                        java.time.DayOfWeek.WEDNESDAY
+                    )
+                )
+            if (date == lastWednesday || date == lastWednesday.minusDays(1)) Festival.Fire
+            else Festival.None
+        }
+        else -> Festival.None
+    }
 }
 
 @Composable
-internal fun rememberAzarWeek(): Boolean {
+internal fun ObserveCivilDate(model: ReaderModel) {
     val context = LocalContext.current
-    var active by remember { mutableStateOf(isLastWeekOfAzar(LocalDate.now())) }
     DisposableEffect(context) {
-        val receiver = object : BroadcastReceiver() {
-            override fun onReceive(context: Context, intent: Intent) {
-                active = isLastWeekOfAzar(LocalDate.now())
+        val receiver =
+            object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    model.refreshDay()
+                }
             }
-        }
-        val filter = IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
-            addAction(Intent.ACTION_TIME_CHANGED)
-            addAction(Intent.ACTION_TIMEZONE_CHANGED)
-        }
-        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        val filter =
+            IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
+                addAction(Intent.ACTION_TIME_CHANGED)
+                addAction(Intent.ACTION_TIMEZONE_CHANGED)
+            }
+        ContextCompat.registerReceiver(
+            context,
+            receiver,
+            filter,
+            ContextCompat.RECEIVER_NOT_EXPORTED,
+        )
         onDispose { context.unregisterReceiver(receiver) }
     }
-    return active
 }
 
 internal val gardenCover = listOf(Color(0xff4d1a29), Color(0xff89384b), Color(0xff612337))
@@ -59,8 +89,11 @@ internal fun BoxScope.PomegranateBackdrop() {
         val w = size.width
         val h = size.height
         repeat(43) { i ->
-            drawCircle(gold.copy(.32f), (if (i % 5 == 0) 1.dp else .6.dp).toPx(),
-                Offset(w * ((i * 37) % 100) / 100, h * ((i * 13) % 93) / 100))
+            drawCircle(
+                gold.copy(.32f),
+                (if (i % 5 == 0) 1.dp else .6.dp).toPx(),
+                Offset(w * ((i * 37) % 100) / 100, h * ((i * 13) % 93) / 100),
+            )
         }
         val factor = minOf(w * .0024f, h * .00165f)
         val motifY = h - 58 * factor - 12.dp.toPx()
@@ -72,23 +105,28 @@ internal fun BoxScope.PomegranateBackdrop() {
                 pomegranate()
             }
         }
-        drawLine(gold.copy(.65f), Offset(.12f * w, h - 10.dp.toPx()),
-            Offset(.88f * w, h - 10.dp.toPx()), 1.dp.toPx())
+        drawLine(
+            gold.copy(.65f),
+            Offset(.12f * w, h - 10.dp.toPx()),
+            Offset(.88f * w, h - 10.dp.toPx()),
+            1.dp.toPx(),
+        )
     }
 }
 
 private fun DrawScope.pomegranate() {
     val ruby = Color(0xffcc2645)
-    val crown = Path().apply {
-        moveTo(-8f, -23f)
-        lineTo(-14f, -42f)
-        lineTo(-4f, -36f)
-        lineTo(0f, -47f)
-        lineTo(5f, -36f)
-        lineTo(14f, -42f)
-        lineTo(8f, -23f)
-        close()
-    }
+    val crown =
+        Path().apply {
+            moveTo(-8f, -23f)
+            lineTo(-14f, -42f)
+            lineTo(-4f, -36f)
+            lineTo(0f, -47f)
+            lineTo(5f, -36f)
+            lineTo(14f, -42f)
+            lineTo(8f, -23f)
+            close()
+        }
     drawPath(crown, ruby)
     drawPath(crown, gold, style = Stroke(1.6f))
     drawCircle(ruby, 34f, Offset(0f, 5f))
