@@ -3,9 +3,11 @@ buildscript {
     def agp = modern ? '8.13.2' : '8.9.1'
     def kotlin = modern ? '2.3.0' : '2.0.21'
     repositories {
-        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google[.]testing.*' } }
+        maven { url 'https://maven.myket.ir' }
+        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google.*' } }
         mavenCentral()
     }
+
     dependencies {
         classpath "com.android.tools.build:gradle:$agp"
         classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin"
