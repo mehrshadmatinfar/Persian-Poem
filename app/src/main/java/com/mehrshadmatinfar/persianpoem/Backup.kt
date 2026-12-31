@@ -55,6 +55,9 @@ object Backup {
                     when (k) {
                         "enabled",
                         "randomEnabled" -> v is Boolean
+                        "method" -> v is String && DailyMethod.entries.any { it.name == v }
+                        "poets" -> v is String && (v.isEmpty() ||
+                            v.split('|').let { keys -> keys.size <= 2000 && keys.all(name::matches) })
                         "minute" -> v is Int && v in 0..1439
                         "times" ->
                             v is String &&
@@ -105,7 +108,7 @@ object Backup {
         for (g in groups) {
             val group = JSONObject()
             for ((k, v) in prefs(c, g).all) {
-                if (g == "daily" && k !in setOf("enabled", "minute", "times", "randomEnabled"))
+                if (g == "daily" && k !in setOf("enabled", "minute", "times", "randomEnabled", "method", "poets"))
                     continue
                 if (g == "reader" && k == "restoreBooks") continue
                 group.put(k, checked(g, k, requireNotNull(v)))

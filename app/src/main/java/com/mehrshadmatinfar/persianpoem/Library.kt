@@ -71,7 +71,7 @@ fun normal(text: String) = buildString {
     }
 }
 
-class Library(private val ctx: Context) {
+class Library(internal val ctx: Context) {
     private val packs =
         JSONArray(ctx.assets.open("catalog.json").bufferedReader().use { it.readText() }).let { a ->
             List(a.length()) { i ->

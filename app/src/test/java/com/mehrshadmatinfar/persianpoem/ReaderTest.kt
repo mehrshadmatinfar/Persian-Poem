@@ -8,8 +8,10 @@ import org.junit.*
 import org.junit.Assert.*
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowTextToSpeech
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], qualifiers = "fa-rIR-w411dp-h891dp-xxhdpi")
@@ -95,6 +97,7 @@ class ReaderTest {
     }
 
     @Test
+    @Config(sdk = [34, 37])
     fun offlineSmoke() {
         val m = rule.activity.model
         waitForUi(45000) { m.ready || m.failed }
@@ -310,7 +313,7 @@ class ReaderTest {
             assertEquals(mime, shared.type)
             assertEquals("content", shared.clipData!!.getItemAt(0).uri!!.scheme)
         }
-        val multi = shareCards(ctx, pages, jpg.copy(jpeg=false, document=2), 0..1)
+        val multi = shareCards(ctx, pages, jpg.copy(jpeg = false, document = 2), 0..1)
         assertEquals(android.content.Intent.ACTION_SEND, multi.action)
         assertEquals(1, multi.clipData!!.itemCount)
         rule.runOnIdle { m.read(p.ref) }
@@ -332,13 +335,159 @@ class ReaderTest {
             val first = java.time.LocalDate.parse(start)
             for (offset in -1L..7L) {
                 val date = first.plusDays(offset)
-                assertEquals(date.toString(), offset in 0L..6L, isLastWeekOfAzar(date))
+                assertEquals(date.toString(), offset in 0L..6L, festivalOn(date) == Festival.Azar)
             }
         }
         val m = readyModel()
         rule.runOnIdle { m.root(Tab.Fortune) }
         rule.onNodeWithText("انار").assertDoesNotExist()
         rule.onNodeWithContentDescription("دیوان حافظ").assertExists()
+    }
+
+    @Test
+    fun calendarBoundariesAndSeasonalThemes() {
+        for (start in listOf("2024-03-20", "2025-03-21", "2026-03-21", "2027-03-21")) {
+            val first = java.time.LocalDate.parse(start)
+            for (offset in -1L..13L) {
+                val date = first.plusDays(offset)
+                assertEquals(
+                    date.toString(),
+                    offset in 0L..12L,
+                    festivalOn(date) == Festival.Nowruz,
+                )
+            }
+        }
+        // In 1402 Esfand ends on Tuesday. The festival still belongs to the preceding Wednesday.
+        for (start in listOf("2024-03-12", "2025-03-18", "2026-03-17", "2027-03-16")) {
+            val tuesday = java.time.LocalDate.parse(start)
+            for (offset in -1L..7L) {
+                val date = tuesday.plusDays(offset)
+                assertEquals(date.toString(), offset in 0L..1L, festivalOn(date) == Festival.Fire)
+            }
+        }
+        val m = readyModel()
+        for ((date, name) in listOf("2026-03-21" to "nowruz", "2026-03-17" to "fire")) {
+            val localDate = java.time.LocalDate.parse(date)
+            rule.runOnIdle { m.refreshDay(today = localDate) }
+            val ref = m.library.daily(localDate).ref
+            waitForUi(8000) { m.day?.ref == ref }
+            capture(name)
+        }
+        rule.runOnIdle { m.refreshDay(today = java.time.LocalDate.parse("2026-04-04")) }
+        assertEquals(Festival.None, m.festival)
+    }
+
+    @Test
+    fun navigationAndDailyChoices() {
+        val m = readyModel()
+        rule.onNodeWithText("همهٔ شاعران").performClick()
+        rule.onNodeWithText("روی گوشی").assertExists()
+        rule.runOnIdle {
+            m.change(m.settings.copy(motion = false))
+            m.root(Tab.Home)
+        }
+        rule.onNodeWithContentDescription("تنظیمات").performClick()
+        rule.onNodeWithText("شاعران بیت روز").performScrollTo().performClick()
+        rule.onNodeWithText("همه، شامل آثار تازه").assertExists()
+        rule.onNodeWithText("حافظ").performClick()
+        rule.onNodeWithText("ذخیره").performClick()
+        waitForUi(5000) { m.dailySelection.keys.isNotEmpty() }
+        rule.onNodeWithText("بیت روز در خانه", substring = true).performScrollTo()
+        rule.onNodeWithText("شانس برابر").assertIsDisplayed().performClick()
+        waitForUi(5000) { m.dailySelection.method == DailyMethod.EqualPoets }
+        assertFalse("hafez" in m.dailySelection.keys)
+        assertEquals(m.installed.size - 1, m.dailySelection.keys.size)
+        capture("daily")
+    }
+
+    @Test
+    fun dailyPoolAndRestore() {
+        val m = readyModel()
+        val c = rule.activity
+        assertSame(c.application, m.library.ctx)
+        val date = java.time.LocalDate.of(2026, 3, 21)
+        val poets = setOf("saadi", "hafez")
+        for (method in DailyMethod.entries) {
+            val choice = DailySelection(poets, method)
+            rule.runOnIdle { m.chooseDaily(choice) }
+            val items = (0L..9L).map { m.library.daily(date.plusDays(it)).key }
+            assertTrue(items.all { it in poets })
+            if (method == DailyMethod.Rotation)
+                assertTrue(items.zipWithNext().all { it.first != it.second })
+            val second = Library(c.application)
+            runBlocking { second.initialize(loadFaces = false) }
+            assertEquals(m.library.daily(date).ref, second.daily(date).ref)
+        }
+        val only = DailySelection(setOf("khayyam"), DailyMethod.EqualPoets)
+        rule.runOnIdle { m.chooseDaily(only) }
+        waitForUi(8000) { m.day?.key == "khayyam" }
+        val data = Backup.decode(Backup.bytes(c, m.library).inputStream())
+        rule.runOnIdle {
+            m.chooseDaily(DailySelection(setOf("uninstalled")))
+            assertTrue(m.library.byKey.getValue(m.library.daily().key).bundled)
+            Backup.apply(c, data)
+            m.reloadBackup()
+        }
+        assertEquals(only, m.dailySelection)
+        assertEquals("khayyam", m.library.daily().key)
+        val invalid =
+            """{"format":"PersianPoem","version":1,"books":[],"daily":{"method":"other"},"studio":{},"reader":{}}"""
+        assertTrue(runCatching { Backup.decode(invalid.byteInputStream()) }.isFailure)
+    }
+
+    @Test
+    fun speechOnlyUsesInstalledPersianVoices() {
+        fun voice(lang: String, network: Boolean = false, missing: Boolean = false) =
+            android.speech.tts.Voice(
+                lang,
+                java.util.Locale.forLanguageTag(lang),
+                300,
+                100,
+                network,
+                if (missing) setOf(android.speech.tts.TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)
+                else emptySet(),
+            )
+        val unsupported = listOf(voice("en"), voice("fa", true), voice("fa-IR", missing = true))
+        assertNull(persianVoice(unsupported))
+        val local = voice("fa-IR")
+        assertEquals(local, persianVoice(unsupported + local))
+        val text = "  بیا تا گل برافشانیم  \n\nو می در ساغر اندازیم\n" + "الف".repeat(300)
+        val parts = speechParts(text, 16).toList()
+        assertTrue(parts.all { it.length in 1..16 && it.isNotBlank() })
+        assertEquals(normal(text), normal(parts.joinToString("")))
+        val m = readyModel()
+        rule.runOnIdle { m.read("hafez:2130") }
+        waitForUi(8000) {
+            rule.onAllNodesWithContentDescription("خوانش شعر").fetchSemanticsNodes().isNotEmpty()
+        }
+        fun startSpeech(): ShadowTextToSpeech {
+            rule.onNodeWithContentDescription("خوانش شعر").performClick()
+            return shadowOf(ShadowTextToSpeech.getLastTextToSpeechInstance())
+        }
+        val missing = startSpeech()
+        missing.onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS)
+        waitForUi(8000) {
+            rule.onAllNodesWithText("تنظیمات گفتار").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNodeWithText("بستن").performClick()
+        assertTrue(missing.isShutdown)
+
+        ShadowTextToSpeech.addVoice(local)
+        val stopped = startSpeech()
+        rule.onNodeWithContentDescription("توقف خوانش").performClick()
+        stopped.onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS)
+        rule.waitForIdle()
+        assertTrue(stopped.isShutdown)
+        assertTrue(stopped.spokenTextList.isEmpty())
+
+        val active = startSpeech()
+        active.onInitListener.onInit(android.speech.tts.TextToSpeech.SUCCESS)
+        waitForUi(8000) { active.isShutdown }
+        assertEquals(local, active.currentVoice)
+        assertEquals(
+            speechParts(m.library.poem("hafez:2130")!!.body, 320).toList(),
+            active.spokenTextList,
+        )
     }
 
     @Test
@@ -393,11 +542,11 @@ class ReaderTest {
         )
         assertTrue(
             runCatching {
-                    Backup.decode(
-                        """{"format":"PersianPoem","version":1,"books":[],"daily":{},"studio":{},"reader":{"accent":999}}"""
-                            .byteInputStream()
-                    )
-                }
+                Backup.decode(
+                    """{"format":"PersianPoem","version":1,"books":[],"daily":{},"studio":{},"reader":{"accent":999}}"""
+                        .byteInputStream()
+                )
+            }
                 .isFailure
         )
         rule.runOnIdle {
@@ -496,6 +645,27 @@ class ReaderTest {
             assertEquals(poem.verses.joinToString("\n"), parts[1])
             assertEquals(poem.summary, parts.last())
         }
+        val boxed = falDesign(6)
+        assertEquals(boxed, Design.decode(boxed.json()))
+        for (poem in all) {
+            val card = VerseCard(c, boxed, poem.verses, "حافظ", null, poem)
+            val box = requireNotNull(card.summaryBox)
+            val parts = mutableListOf<String>()
+            card.positions(0) { layout, x, y ->
+                if (parts.size < 2) {
+                    assertTrue(poem.ref, y >= 0 && y + layout.height < box.top)
+                } else {
+                    assertTrue(poem.ref, y > box.top && y + layout.height < box.bottom)
+                    assertTrue(poem.ref, x > box.left && x + layout.width < box.right)
+                }
+                parts.add(layout.text.toString())
+            }
+            assertEquals(poem.verses.joinToString("\n"), parts[1])
+            assertEquals(poem.summary, parts.last())
+        }
+        val boxedSvg = java.io.ByteArrayOutputStream()
+        VerseCard(c, boxed, p.verses, "حافظ", null, p).svg(0, boxedSvg)
+        assertTrue(boxedSvg.toString("UTF-8").contains(SUMMARY_COLOR))
         for ((i, motif) in listOf(4 to Ornament.Pomegranate, 5 to Ornament.Hafez)) {
             val themed = Design.decode(falDesign(i).json())
             assertEquals(motif, themed.ornament)
@@ -519,7 +689,7 @@ class ReaderTest {
         System.getenv("READER_SNAPSHOTS")?.let { dir ->
             File(dir, "sample.svg").writeBytes(svg.toByteArray())
             File(dir, "sample.pdf").writeBytes(pdf.toByteArray())
-            repeat(6) { i ->
+            repeat(7) { i ->
                 val bitmap = VerseCard(c, falDesign(i), p.verses, "حافظ", null, p).bitmap(0)
                 File(dir, "fal$i.png").outputStream().use {
                     bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)

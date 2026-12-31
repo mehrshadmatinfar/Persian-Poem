@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name" translatable="false">Persian Poem</string>
+    <string name="daily_verse">بیت روز</string>
+    <string name="random_verse">بیت تصادفی</string>
+    <string name="widget_heading">%1$s  ·  %2$s</string>
+    <string name="widget_example">به نام خداوند جان و خرد\nکزین برتر اندیشه برنگذرد</string>
+</resources>

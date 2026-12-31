@@ -113,11 +113,11 @@ fun ReaderModel.Fortune() {
             .padding(18.dp, 6.dp, 18.dp, 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val azarWeek = rememberAzarWeek()
+        val azarWeek = festival == Festival.Azar
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))) {
             if (azarWeek) PomegranateBackdrop() else Garden()
             Column(
-                Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 52.dp),
+                Modifier.fillMaxWidth().padding(top = 26.dp, bottom = if (festival.hasScene) 88.dp else 52.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Label(tr("نیت کنید", "Make a wish"), 27, gold, true, font = Naskh)
@@ -226,7 +226,12 @@ fun ReaderModel.Fortune() {
                                     .shadow(6.dp, cover)
                                     .background(
                                         Brush.horizontalGradient(
-                                            if (azarWeek) azarCover else gardenCover
+                                            when (festival) {
+                                                Festival.Azar -> azarCover
+                                                Festival.Fire -> listOf(Color(0xff7c1c0c), Color(0xffbc4816), Color(0xff782412))
+                                                Festival.Nowruz -> listOf(Color(0xff123f33), Color(0xff247552), Color(0xff164936))
+                                                else -> gardenCover
+                                            }
                                         ),
                                         cover,
                                     )

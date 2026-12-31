@@ -1,0 +1,16 @@
+name: پیشنهاد قابلیت
+description: پیشنهاد بهبود تجربهٔ مطالعه یا افزودن قابلیت تازه
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: نیاز یا مسئله
+      description: این قابلیت در چه موقعیتی به خواننده کمک می‌کند؟
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: رفتار پیشنهادی
+    validations:
+      required: true

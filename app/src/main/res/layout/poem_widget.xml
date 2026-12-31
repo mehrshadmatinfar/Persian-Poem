@@ -3,9 +3,9 @@
     android:orientation="vertical" android:gravity="center" android:background="@drawable/widget_paper"
     android:padding="12dp" android:layoutDirection="rtl">
     <LinearLayout android:layout_width="match_parent" android:layout_height="36dp" android:gravity="center_vertical">
-        <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/emblem" android:contentDescription="Persian Poem"/>
-        <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFDC98" android:textSize="14sp" android:textStyle="bold" android:gravity="center" android:text="بیت روز"/>
-        <ImageView android:id="@+id/next_verse" android:layout_width="36dp" android:layout_height="36dp" android:padding="6dp" android:src="@drawable/ic_repeat" android:contentDescription="بیت تصادفی"/>
+        <ImageView android:layout_width="36dp" android:layout_height="36dp" android:src="@drawable/emblem" android:contentDescription="@string/app_name"/>
+        <TextView android:id="@+id/widget_title" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:textColor="#FFDC98" android:textSize="14sp" android:textStyle="bold" android:gravity="center" android:text="@string/daily_verse"/>
+        <ImageView android:id="@+id/next_verse" android:layout_width="36dp" android:layout_height="36dp" android:padding="6dp" android:src="@drawable/ic_repeat" android:contentDescription="@string/random_verse"/>
     </LinearLayout>
-    <TextView android:id="@+id/widget_verse" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:textColor="#FFF9EB" android:textSize="17sp" android:gravity="center" android:lineSpacingExtra="3dp" android:ellipsize="end" android:maxLines="5" android:text="به نام خداوند جان و خرد&#10;کزین برتر اندیشه برنگذرد"/>
+    <TextView android:id="@+id/widget_verse" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:textColor="#FFF9EB" android:textSize="17sp" android:gravity="center" android:lineSpacingExtra="3dp" android:ellipsize="end" android:maxLines="5" android:text="@string/widget_example"/>
 </LinearLayout>

@@ -1,6 +1,6 @@
 <appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
     android:minWidth="240dp" android:minHeight="110dp" android:minResizeWidth="180dp"
     android:minResizeHeight="100dp" android:resizeMode="horizontal|vertical"
-    android:initialLayout="@layout/poem_widget" android:previewImage="@drawable/poem_widget_preview" android:previewLayout="@layout/poem_widget"
-    android:targetCellWidth="4" android:targetCellHeight="2" android:updatePeriodMillis="0"
+    android:initialLayout="@layout/poem_widget" android:previewImage="@drawable/poem_widget_preview"
+    android:updatePeriodMillis="0"
     android:widgetCategory="home_screen"/>

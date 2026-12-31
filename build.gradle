@@ -1,16 +1,4 @@
-buildscript {
-    def modern = GradleVersion.current() >= GradleVersion.version('9.1')
-    def agp = modern ? '8.13.2' : '8.9.1'
-    def kotlin = modern ? '2.3.0' : '2.0.21'
-    repositories {
-        maven { url 'https://maven.myket.ir' }
-        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google.*' } }
-        mavenCentral()
-    }
-
-    dependencies {
-        classpath "com.android.tools.build:gradle:$agp"
-        classpath "org.jetbrains.kotlin:kotlin-gradle-plugin:$kotlin"
-        classpath "org.jetbrains.kotlin:compose-compiler-gradle-plugin:$kotlin"
-    }
+plugins {
+    id 'com.android.application' version '9.1.1' apply false
+    id 'org.jetbrains.kotlin.plugin.compose' version '2.3.0' apply false
 }

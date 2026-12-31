@@ -105,14 +105,34 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     fun toast(s: String) =
         Toast.makeText(getApplication<Application>(), s, Toast.LENGTH_LONG).show()
 
-    private var date: java.time.LocalDate? = null
+    private var date by mutableStateOf(java.time.LocalDate.now())
+    internal val festival by derivedStateOf { festivalOn(date) }
+    internal var dailySelection by mutableStateOf(DailySelection.read(Daily.prefs(app)))
+        private set
+    private var dayJob: Job? = null
 
-    fun refreshDay() {
-        if (ready && date != java.time.LocalDate.now())
-            viewModelScope.launch {
-                day = withContext(Dispatchers.IO) { library.daily() }
-                date = java.time.LocalDate.now()
+    internal fun chooseDaily(selection: DailySelection) {
+        if (selection == dailySelection) return
+        selection.save(Daily.prefs(getApplication()))
+        dailySelection = selection
+        refreshDay(force = true)
+    }
+
+    fun refreshDay(force: Boolean = false, today: java.time.LocalDate = java.time.LocalDate.now()) {
+        if (!force && date == today) return
+        date = today
+        if (!ready) return
+        dayJob?.cancel()
+        dayJob = viewModelScope.launch {
+            val verse = try {
+                withContext(Dispatchers.IO) { library.daily(today) }
+            } catch (_: android.database.sqlite.SQLiteException) {
+                toast(tr("دریافت بیت روز ممکن نشد.", "Could not load the daily verse."))
+                return@launch
             }
+            day = verse
+            Daily.display(getApplication(), verse, library.byKey.getValue(verse.key).name)
+        }
     }
 
     init {
@@ -129,8 +149,9 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
                 }
                 installed.clear()
                 installed.addAll(library.poets.filter(library::installed))
-                day = withContext(Dispatchers.IO) { library.daily() }
-                date = java.time.LocalDate.now()
+                val today = java.time.LocalDate.now()
+                day = withContext(Dispatchers.IO) { library.daily(today) }
+                date = today
                 ready = true
             } catch (e: Exception) {
                 failed = true
@@ -154,12 +175,8 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
 
     private suspend fun accept(p: Poet) {
         if (p.key == "hafez") ghazals = withContext(Dispatchers.IO) { library.ghazals() }
-        if (day?.key == p.key) {
-            val verse = withContext(Dispatchers.IO) { library.daily() }
-            day = verse
-            Daily.display(getApplication(), verse, p.name)
-        }
         if (p !in installed) installed.add(p)
+        refreshDay(force = true)
         changes++
         status = tr("نصب شد", "Installed") + " · " + p.name
     }
@@ -265,6 +282,7 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         try {
             library.remove(p)
             installed.remove(p)
+            refreshDay(force = true)
             if (filter == p.key) filter = ""
         } catch (e: Exception) {
             toast(tr("حذف انجام نشد", "Could not remove volume"))
@@ -382,6 +400,8 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
                 v.clear()
                 v.addAll(list(k))
             }
+        dailySelection = DailySelection.read(Daily.prefs(getApplication()))
+        refreshDay(force = true)
         restored++
         revision++
         Daily.schedule(getApplication())

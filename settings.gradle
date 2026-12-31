@@ -1,7 +1,9 @@
 pluginManagement {
     repositories {
-        maven { url 'https://maven.myket.ir' }
-        google()
+        if (!providers.gradleProperty('skipMyket').isPresent()) {
+            maven { url = 'https://maven.myket.ir' }
+        }
+        google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google[.]testing.*' } }
         mavenCentral()
         gradlePluginPortal()
     }
@@ -9,7 +11,9 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven { url 'https://maven.myket.ir' }
+        if (!providers.gradleProperty('skipMyket').isPresent()) {
+            maven { url = 'https://maven.myket.ir' }
+        }
         google { content { includeGroupByRegex 'com[.]android.*'; includeGroupByRegex 'androidx.*'; includeGroupByRegex 'com[.]google[.]testing.*' } }
         mavenCentral()
     }

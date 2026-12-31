@@ -1,0 +1,28 @@
+name: گزارش خطا
+description: گزارش مشکل در عملکرد یا نمایش برنامه
+body:
+  - type: input
+    id: version
+    attributes:
+      label: نسخهٔ برنامه
+      placeholder: ۰٫۴٫۰
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: مدل دستگاه و نسخهٔ اندروید
+  - type: textarea
+    id: steps
+    attributes:
+      label: مراحل بروز مشکل
+      description: مراحل را به‌ترتیب بنویسید. برای مشکلات خوانش صوتی، نام موتور گفتار و صدای انتخاب‌شده را نیز ذکر کنید.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: نتیجهٔ مشاهده‌شده و نتیجهٔ مورد انتظار
+      description: لطفاً اطلاعات خصوصی، یادداشت‌های شخصی و فایل پشتیبان را در گزارش عمومی قرار ندهید.
+    validations:
+      required: true

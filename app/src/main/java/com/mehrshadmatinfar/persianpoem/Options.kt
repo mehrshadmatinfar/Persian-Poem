@@ -88,7 +88,7 @@ fun ReaderModel.Options() {
                 ChoiceRow(listOf("فارسی", "English"), if (s.en) 1 else 0) {
                     change(s.copy(en = it == 1))
                 }
-                Toggle(tr("پویانمایی فال حافظ", "Animate the Divan"), s.motion) {
+                Toggle(tr("پویانمایی صفحات و فال حافظ", "Animate pages and the Divan"), s.motion) {
                     change(s.copy(motion = it))
                 }
             }
@@ -102,6 +102,7 @@ fun ReaderModel.Options() {
             }
         }
         item { Section(tr("بیت روز و ویجت", "Daily verse & widget")) }
+        item { key(restored) { DailyChoices() } }
         item { key(restored) { DailySettings() } }
         item { Section(tr("مدیریت", "Manage")) }
         item { BackupSettings() }
@@ -124,7 +125,7 @@ fun ReaderModel.Options() {
         item {
             RowButton(
                 tr("درباره و مجوزها", "About & licenses"),
-                "Persian Poem · 0.3.0",
+                "Persian Poem · ${BuildConfig.VERSION_NAME}",
                 Icons.Outlined.Info,
             ) {
                 open(Tab.Credits)
@@ -146,7 +147,7 @@ fun ReaderModel.Credits() {
     val ctx = LocalContext.current
     var license by rememberSaveable { mutableStateOf("") }
     Feed {
-        item { Section("Persian Poem   ·   0.3.0") }
+        item { Section("Persian Poem   ·   ${BuildConfig.VERSION_NAME}") }
         item {
             Label(
                 tr(
