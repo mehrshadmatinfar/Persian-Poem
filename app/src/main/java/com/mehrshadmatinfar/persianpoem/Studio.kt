@@ -49,6 +49,7 @@ private val falColors =
         listOf("#FAEFEF", "#FFF8F5", "#65263F"),
         listOf("#380E23", "#871D38", "#FFF1D2"),
         listOf("#101936", "#125766", "#FFE6AD"),
+        listOf("#FFFDF6", "#F8E8DB", "#4C1D2D"),
     )
 
 fun falDesign(index: Int = 0): Design {
@@ -60,7 +61,8 @@ fun falDesign(index: Int = 0): Design {
         end = colors[1],
         ink = colors[2],
         fortune = true,
-        frame = index != 3,
+        frame = index != 3 && index != 6,
+        boxedSummary = index == 6,
         ornament = when (index) {
             4 -> Ornament.Pomegranate
             5 -> Ornament.Hafez
@@ -440,13 +442,14 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                         set(d.copy(fortune = it))
                                     }
                                     val falNames =
-                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose", "Pomegranate", "Hafez")
-                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ", "انار", "حافظ")
+                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose", "Pomegranate", "Hafez", "Framed summary")
+                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ", "انار", "حافظ", "قاب تفسیر")
                                     Row(
                                         Modifier.horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                                     ) {
-                                        falColors.forEachIndexed { i, colors ->
+                                        (listOf(6) + (0..5)).forEach { i ->
+                                            val colors = falColors[i]
                                             Box(
                                                 Modifier.clip(RoundedCornerShape(12.dp))
                                                     .background(

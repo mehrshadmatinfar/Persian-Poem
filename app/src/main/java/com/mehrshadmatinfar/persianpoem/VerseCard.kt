@@ -7,6 +7,8 @@ import android.text.*
 import kotlin.math.*
 import org.json.JSONObject
 
+internal const val SUMMARY_COLOR = "#8B001B"
+
 val palettes =
     listOf(
         listOf("#073E3A", "#187462", "#FFF5D9"),
@@ -67,6 +69,7 @@ data class Design(
     val document: Int = 0,
     val fortune: Boolean = false,
     val ornament: Ornament = Ornament.None,
+    val boxedSummary: Boolean = false,
 ) {
     fun json() =
         JSONObject()
@@ -96,6 +99,7 @@ data class Design(
                 put("document", document)
                 put("fortune", fortune)
                 put("ornament", ornament.name)
+                put("boxedSummary", boxedSummary)
             }
             .toString()
 
@@ -128,6 +132,7 @@ data class Design(
                     optInt("document", 0).coerceIn(0, 2),
                     optBoolean("fortune", false),
                     Ornament.entries.find { it.name == optString("ornament") } ?: Ornament.None,
+                    optBoolean("boxedSummary", false),
                 )
             }
     }
@@ -173,7 +178,12 @@ class VerseCard(
     private var gap = u * d.gap * .051f
     private val room = h - 2 * inset - (footer?.let { it.height + .04f * u } ?: 0f)
 
-    private fun layout(s: String, px: Float, footer: Boolean = false): StaticLayout {
+    private fun layout(
+        s: String,
+        px: Float,
+        footer: Boolean = false,
+        width: Int = lineWidth,
+    ): StaticLayout {
         val paint =
             TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
                 typeface = if (footer) c.resources.getFont(R.font.vazir) else font
@@ -182,7 +192,7 @@ class VerseCard(
                 isFakeBoldText = d.bold && !footer
                 if (d.shadow) setShadowLayer(u * .007f, 0f, u * .003f, 0x99000000.toInt())
             }
-        return StaticLayout.Builder.obtain(s, 0, s.length, paint, lineWidth)
+        return StaticLayout.Builder.obtain(s, 0, s.length, paint, width)
             .setAlignment(
                 if (footer || d.align == 0) Layout.Alignment.ALIGN_CENTER
                 else if (d.align == 1) Layout.Alignment.ALIGN_NORMAL
@@ -192,6 +202,52 @@ class VerseCard(
             .setIncludePad(true)
             .setLineSpacing(0f, if (footer) 1f else d.spacing)
             .build()
+    }
+
+    internal val summaryBox =
+        if (d.boxedSummary && d.fortune && ghazal != null) {
+            val bottom = min(.88f * h, inset + room)
+            RectF(.115f * w, min(.68f * h, bottom - room * .24f), .885f * w, bottom)
+        } else null
+
+    private fun fitted(
+        text: String,
+        maxSize: Float,
+        height: Float,
+        width: Int,
+        caption: Boolean,
+    ): StaticLayout {
+        var low = .5f
+        var high = maxSize
+        repeat(13) {
+            val mid = (low + high) / 2
+            if (layout(text, mid, caption, width).height <= height) low = mid else high = mid
+        }
+        return layout(text, low, caption, width)
+    }
+
+    private fun fitBoxedFortune(p: Poem, box: RectF) {
+        val title = layout("فال حافظ  ·  " + p.title, u * .035f, true)
+        val width = (box.width() - .08f * u).toInt()
+        val header = layout("تفسیر ادبی گنجور", u * .025f, true, width)
+        gap = min(u * (.016f + d.gap * .024f), room * .04f)
+        val body =
+            fitted(
+                p.verses.joinToString("\n"),
+                u * .055f * d.scale,
+                box.top - inset - title.height - gap - .04f * u,
+                lineWidth,
+                false,
+            )
+        val summary =
+            fitted(
+                p.summary,
+                u * .032f * d.scale,
+                box.height() - header.height - u * .046f,
+                width,
+                true,
+            )
+        pages[0].addAll(listOf(title, body, header, summary))
     }
 
     // The complete text and summary must fit the very same canvas, including the byline.
@@ -212,7 +268,11 @@ class VerseCard(
     }
 
     init {
-        if (d.fortune && ghazal != null) fitFortune(ghazal) else paginate(verses)
+        when {
+            summaryBox != null && ghazal != null -> fitBoxedFortune(ghazal, summaryBox)
+            d.fortune && ghazal != null -> fitFortune(ghazal)
+            else -> paginate(verses)
+        }
     }
 
     private fun paginate(verses: List<String>) {
@@ -303,6 +363,12 @@ class VerseCard(
             cv.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
         } else if (d.mode != 3) cv.drawColor(start)
+        summaryBox?.let { box ->
+            paint.color = Color.parseColor(SUMMARY_COLOR)
+            paint.style = Paint.Style.STROKE
+            paint.strokeWidth = u * .007f
+            cv.drawRoundRect(box, u * .118f, u * .072f, paint)
+        }
         if (d.frame) {
             paint.color = ink
             paint.alpha = 140
@@ -342,9 +408,11 @@ class VerseCard(
 
     internal fun positions(index: Int, draw: (StaticLayout, Float, Float) -> Unit) {
         val blocks = pages[index.coerceIn(0, pages.lastIndex)]
-        val height = blocks.sumOf { it.height } + gap * (blocks.size - 1)
-        var y = inset + (room - height).coerceAtLeast(0f) * (.5f + d.dy)
-        for (layout in blocks) {
+        val main = if (summaryBox == null) blocks else blocks.take(2)
+        val height = main.sumOf { it.height } + gap * (main.size - 1)
+        val availableHeight = summaryBox?.let { it.top - inset - u * .04f } ?: room
+        var y = inset + (availableHeight - height).coerceAtLeast(0f) * (.5f + d.dy)
+        for (layout in main) {
             val available =
                 (w -
                         layout.let { l -> (0 until l.lineCount).maxOf { l.getLineWidth(it) } } -
@@ -353,6 +421,15 @@ class VerseCard(
             val x = inset + if (d.align == 0) available * d.dx else 0f
             draw(layout, x, y)
             y += layout.height + gap
+        }
+        summaryBox?.let { box ->
+            val header = blocks[2]
+            val summary = blocks[3]
+            val spacing = u * .008f
+            val top = box.centerY() - (header.height + summary.height + spacing) / 2
+            val left = (w - summary.width) / 2
+            draw(header, left, top)
+            draw(summary, left, top + header.height + spacing)
         }
         footer?.let { draw(it, inset, h - inset - it.height) }
     }

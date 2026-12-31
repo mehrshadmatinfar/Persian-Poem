@@ -136,6 +136,11 @@ object Svg {
             emit(
                 """<rect width="$w" height="$h" fill="$background" opacity="${if(d.mode==2)d.tint else 1}"/>"""
             )
+        card.summaryBox?.let { box ->
+            emit(
+                """<rect x="${box.left}" y="${box.top}" width="${box.width()}" height="${box.height()}" rx="${u*.118}" ry="${u*.072}" fill="none" stroke="$SUMMARY_COLOR" stroke-width="${u*.007}"/>"""
+            )
+        }
         if (d.frame) {
             val e = u * .038
             val r = u * .012
