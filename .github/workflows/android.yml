@@ -38,7 +38,7 @@ jobs:
         run: |
           ./gradlew -PskipMyket assembleRelease bundleRelease
           python3 tools/check.py app/build/outputs/apk/release/app-release-unsigned.apk
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: android-reports
