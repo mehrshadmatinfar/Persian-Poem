@@ -16,3 +16,13 @@ __pycache__/
 *Password.txt
 keystore.properties
 signenv.sh
+*.aab
+*.apks
+*.key
+.env
+.env.*
+!*.example
+captures/
+.externalNativeBuild/
+.cxx/
+app/release/

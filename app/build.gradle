@@ -1,42 +1,48 @@
-apply plugin: 'com.android.application'
-apply plugin: 'org.jetbrains.kotlin.android'
-apply plugin: 'org.jetbrains.kotlin.plugin.compose'
+plugins {
+    id 'com.android.application'
+    id 'org.jetbrains.kotlin.plugin.compose'
+}
 
 android {
-    namespace 'com.mehrshadmatinfar.persianpoem'
-    compileSdk = 37
+    namespace = 'com.mehrshadmatinfar.persianpoem'
+    compileSdk { version = release(37) { minorApiLevel = 0 } }
     defaultConfig {
-        applicationId 'com.mehrshadmatinfar.persianpoem.reader'
-        minSdk 26
+        applicationId = 'com.mehrshadmatinfar.persianpoem.reader'
+        minSdk = 26
         targetSdk = 37
-        versionCode 3
-        versionName '0.3.0'
+        versionCode = 4
+        versionName = '0.4.0'
     }
     def releaseStore = System.getenv('PP_KEYSTORE')
     if (releaseStore) {
         signingConfigs {
             publishing {
-                storeFile file(releaseStore)
-                storeType 'PKCS12'
-                storePassword System.getenv('PP_PASSWORD')
-                keyAlias 'persian-poem'
-                keyPassword System.getenv('PP_PASSWORD')
+                storeFile = file(releaseStore)
+                storeType = 'PKCS12'
+                storePassword = System.getenv('PP_PASSWORD')
+                keyAlias = 'persian-poem'
+                keyPassword = System.getenv('PP_PASSWORD')
             }
         }
     }
     buildTypes {
-        debug { applicationIdSuffix '.debug' }
+        debug { applicationIdSuffix = '.debug' }
         release {
-            if (releaseStore) signingConfig signingConfigs.publishing
+            minifyEnabled = true
+            shrinkResources = true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt')
+            if (releaseStore) signingConfig = signingConfigs.publishing
         }
     }
     testOptions { unitTests.includeAndroidResources = true }
-    buildFeatures { compose true }
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
+    buildFeatures {
+        compose = true
+        buildConfig = true
     }
-    compileSdkMinor = 0
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
     buildToolsVersion = '36.0.0'
 }
 kotlin {
@@ -52,10 +58,9 @@ dependencies {
     implementation "androidx.compose.material:material-icons-extended"
     implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7"
     testImplementation 'junit:junit:4.13.2'
-    testImplementation "org.robolectric:robolectric:4.14.1"
-    // Robolectric 4.14 pulls ASM 9.7.1, which cannot read JDK 25 classes.
-    testRuntimeOnly "org.ow2.asm:asm:9.8"
+    testImplementation "org.robolectric:robolectric:4.18.1"
     testImplementation "androidx.compose.ui:ui-test-junit4"
+    testImplementation "androidx.test.espresso:espresso-core:3.7.0"
     debugImplementation "androidx.compose.ui:ui-test-manifest"
 }
 tasks.withType(Test).configureEach {
