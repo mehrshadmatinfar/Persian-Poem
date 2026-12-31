@@ -1,6 +1,6 @@
 # Attribution
 
-Persian Poem © 2026 Mehrshad Matinfar. Original app and tooling are licensed under GPL-3.0-only. The Gradle wrapper is distributed under Apache-2.0. The app uses Kotlin, Jetpack Compose and AndroidX, Apache-2.0. No Meikade code or branding is included.
+Persian Poem © 2026–2027 Mehrshad Matinfar. Original app and tooling are licensed under GPL-3.0-only. The Gradle wrapper is distributed under Apache-2.0. The app uses Kotlin, Jetpack Compose and AndroidX, Apache-2.0.
 
 ## Literary data
 
