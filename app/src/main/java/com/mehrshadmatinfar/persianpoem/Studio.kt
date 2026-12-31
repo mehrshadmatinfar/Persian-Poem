@@ -47,6 +47,8 @@ private val falColors =
         listOf("#072F32", "#105047", "#F9EBCA"),
         listOf("#132444", "#243658", "#FAEBCE"),
         listOf("#FAEFEF", "#FFF8F5", "#65263F"),
+        listOf("#380E23", "#871D38", "#FFF1D2"),
+        listOf("#101936", "#125766", "#FFE6AD"),
     )
 
 fun falDesign(index: Int = 0): Design {
@@ -59,6 +61,11 @@ fun falDesign(index: Int = 0): Design {
         ink = colors[2],
         fortune = true,
         frame = index != 3,
+        ornament = when (index) {
+            4 -> Ornament.Pomegranate
+            5 -> Ornament.Hafez
+            else -> Ornament.None
+        },
         spacing = 1.04f,
         author = false,
     )
@@ -433,8 +440,8 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                         set(d.copy(fortune = it))
                                     }
                                     val falNames =
-                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose")
-                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ")
+                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose", "Pomegranate", "Hafez")
+                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ", "انار", "حافظ")
                                     Row(
                                         Modifier.horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(7.dp),

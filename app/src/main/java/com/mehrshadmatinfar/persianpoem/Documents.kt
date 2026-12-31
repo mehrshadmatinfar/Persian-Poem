@@ -148,6 +148,11 @@ object Svg {
             emit(
                 """<rect width="${r*1.5}" height="${r*1.5}" transform="translate(${w/2.0} $e) rotate(45) translate(${-r*.75} ${-r*.75})" fill="${d.ink}"/></g>"""
             )
+            if (d.fortune && d.ornament != Ornament.None) {
+                emit(
+                    """<path transform="translate(${w/2.0} ${u*.065}) scale(${u*.00045})" d="${d.ornament.path}" fill="none" stroke="${d.ink}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>"""
+                )
+            }
         }
         emit(
             """<g direction="rtl" text-anchor="middle" fill="${d.ink}" ${if(d.shadow)"filter='url(#shade)'" else ""}>"""

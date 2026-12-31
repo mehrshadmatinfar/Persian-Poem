@@ -235,7 +235,7 @@ suspend fun Library.importBook(src: File, expected: Poet?, progress: (Float) -> 
                             val meta = extras[id]
                             out.execSQL(
                                 "INSERT INTO poems VALUES(NULL,?,?,?,?,?,?,?,?,?)",
-                                arrayOf(
+                                arrayOf<Any>(
                                     id,
                                     book,
                                     title,

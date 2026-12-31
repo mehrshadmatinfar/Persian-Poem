@@ -23,6 +23,24 @@ val palettes =
         listOf("#EEF1F6", "#B4B9D0", "#191D36"),
     )
 
+// Shared vector outlines keep the printed card and SVG export consistent.
+enum class Ornament(val path: String) {
+    None(""),
+    Pomegranate(
+        "M-10 -25 L-17 -43 L-5 -36 L0 -48 L5 -36 L17 -43 L10 -25 " +
+            "C51 -23 48 41 0 42 C-48 41 -51 -23 -10 -25 Z " +
+            "M-10 -25 Q0 -20 10 -25 M0 -12 V-8 M-13 -6 V-2 M13 -6 V-2 " +
+            "M-23 6 V10 M0 4 V8 M23 6 V10 M-12 15 V19 M12 15 V19 M0 25 V29"
+    ),
+    Hafez(
+        "M-48 -8 Q-20 -20 0 -45 Q20 -20 48 -8 Z M-24 -8 L0 -45 L24 -8 " +
+            "M-36 -6 V33 M-22 -6 V33 M-8 -6 V33 M8 -6 V33 M22 -6 V33 M36 -6 V33 " +
+            "M-41 33 H41 M-47 42 H47"
+    );
+
+    val outline by lazy { androidx.core.graphics.PathParser.createPathFromPathData(path) }
+}
+
 data class Design(
     val width: Int = 1080,
     val height: Int = 1080,
@@ -48,6 +66,7 @@ data class Design(
     val jpeg: Boolean = false,
     val document: Int = 0,
     val fortune: Boolean = false,
+    val ornament: Ornament = Ornament.None,
 ) {
     fun json() =
         JSONObject()
@@ -76,6 +95,7 @@ data class Design(
                 put("jpeg", jpeg)
                 put("document", document)
                 put("fortune", fortune)
+                put("ornament", ornament.name)
             }
             .toString()
 
@@ -107,6 +127,7 @@ data class Design(
                     getBoolean("jpeg"),
                     optInt("document", 0).coerceIn(0, 2),
                     optBoolean("fortune", false),
+                    Ornament.entries.find { it.name == optString("ornament") } ?: Ornament.None,
                 )
             }
     }
@@ -304,6 +325,18 @@ class VerseCard(
             val r = u * .009f
             cv.drawRect(-r, -r, r, r, paint)
             cv.restore()
+            if (d.fortune && d.ornament != Ornament.None) {
+                cv.save()
+                cv.translate(w / 2, u * .065f)
+                cv.scale(u * .00045f, u * .00045f)
+                paint.color = ink
+                paint.style = Paint.Style.STROKE
+                paint.strokeWidth = 4f
+                paint.strokeCap = Paint.Cap.ROUND
+                paint.strokeJoin = Paint.Join.ROUND
+                cv.drawPath(d.ornament.outline, paint)
+                cv.restore()
+            }
         }
     }
 

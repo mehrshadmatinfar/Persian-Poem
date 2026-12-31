@@ -143,6 +143,10 @@ location of your Java installation."
     fi
 fi
 
+if [ "${PP_GRADLE_8:-}" = 1 ]; then
+    CLASSPATH=$APP_HOME/gradle/legacy/gradle-wrapper.jar
+fi
+
 # Increase the maximum file descriptors if we can.
 if ! "$cygwin" && ! "$darwin" && ! "$nonstop" ; then
     case $MAX_FD in #(

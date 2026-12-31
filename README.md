@@ -22,7 +22,7 @@ Persian Poem رایگان و بدون تبلیغات است. حساب کاربر
 - **خانه** — بیت روز، شعر تصادفی، شاعران محبوب و ادامهٔ مطالعه.
 - **کتابخانه** — روی نام شاعر بزنید تا زندگی‌نامه، کتاب‌ها و بخش‌های آن را ببینید. قلب کنار نام شاعر، او را به ابتدای فهرست می‌آورد. با نماد دریافت در بالای صفحه، بسته‌های اختیاری را مدیریت کنید.
 - **مطالعه** — برای انتخاب بیت، آن را لمس کنید. سپس می‌توانید آن را نشان کنید، به علاقه‌مندی‌ها اضافه کنید یا برایش یادداشت بنویسید. با کشیدن انگشت به چپ یا راست بین آثار حرکت کنید. از بالای صفحه، قلم، فاصله، شمارهٔ ابیات و نمایش دو مصرع کنار هم را تنظیم کنید.
-- **فال حافظ** — روی دیوان انگشتتان را نگه دارید. تا وقتی انگشت روی صفحه است، دیوان ورق می‌خورد و شماره‌ها تغییر می‌کنند. با برداشتن انگشت، همان غزل باز می‌شود. غزل‌های فال از میان ۴۹۵ غزل انتخاب می‌شوند. در پایان غزل خلاصهٔ ادبی گنجور آمده است. این متن تعبیر اختصاصی فال نیست.
+- **فال حافظ** — از ۲۴ تا پایان ۳۰ آذر به وقت محلی گوشی، طرح انار خودکار جای باغ را می‌گیرد. در تمام سال می‌توانید پس از باز کردن غزل، روی «تصویر فال» بزنید و از ردیف طرح‌ها، «انار» یا «حافظ» را برای اشتراک‌گذاری انتخاب کنید. روی دیوان انگشتتان را نگه دارید. تا وقتی انگشت روی صفحه است، دیوان ورق می‌خورد و شماره‌ها تغییر می‌کنند. با برداشتن انگشت، همان غزل باز می‌شود. غزل‌های فال از میان ۴۹۵ غزل انتخاب می‌شوند. در پایان غزل خلاصهٔ ادبی گنجور آمده است. این متن تعبیر اختصاصی فال نیست.
 - **جست‌وجو** — نام شاعر را از نوار فیلتر انتخاب کنید یا در تمام آثار نصب‌شده جست‌وجو کنید. با لمس نتیجه، بیت پیدا‌شده برجسته می‌شود.
 - **نشان‌ها** — علاقه‌مندی‌ها، نشانک‌ها، یادداشت‌ها، آخرین مطالعات و فال‌ها در این بخش نگهداری می‌شوند. حذف بسته، یادداشت‌ها و نشان‌های آن را حذف نمی‌کند. حذف برنامه یا پاک‌کردن دادهٔ آن، اطلاعات محلی را پاک می‌کند.
 
@@ -54,6 +54,16 @@ Persian Poem رایگان و بدون تبلیغات است. حساب کاربر
 | خیام | رباعیات | ۱۷۸ |
 | فردوسی | شاهنامه | ۸۵۷ |
 
+### اجرای پروژه در اندروید استودیو
+
+۱. از منوی File گزینهٔ Open را بزنید و پوشهٔ اصلی پروژه را که فایل `settings.gradle` در آن است باز کنید.
+
+۲. در SDK Manager، پلتفرم Android 15 (API 35) و Android SDK Build-Tools 35.0.0 را نصب کنید.
+
+۳. در Settings → Build, Execution, Deployment → Build Tools → Gradle، برای Gradle JDK از JDK همراه اندروید استودیو (نسخهٔ ۲۱ یا ۲۵) استفاده کنید. نسخهٔ Gradle را از Wrapper پروژه بگیرید.
+
+۴. پس از پایان Sync، گوشی یا شبیه‌ساز با اندروید ۸ به بالا را انتخاب کنید و برای ماژول `app` دکمهٔ Run را بزنید.
+
 نسخهٔ ۰٫۳٫۰ نخستین نسخهٔ دارای امضای انتشار است و کنار نصب‌های آزمایشی قبلی قرار می‌گیرد. داده‌های نصب‌های قبلی منتقل نمی‌شوند. قبل از حذف آن‌ها، داده‌های دلخواهتان را نگه دارید.
 
 </div>
@@ -64,6 +74,11 @@ Persian Poem رایگان و بدون تبلیغات است. حساب کاربر
   <img src="docs/settings.png" alt="Seven color choices" width="26%">
 </p>
 
+<p align="center">
+  <img src="docs/card-pomegranate.png" alt="Pomegranate fortune card" width="31%">
+  <img src="docs/card-hafez.png" alt="Hafez fortune card" width="31%">
+</p>
+
 <p align="center"><img src="docs/widget.png" alt="Widget preview" width="42%"></p>
 
 ## Android developer guide
@@ -72,7 +87,16 @@ The Kotlin app ships with **9,328 entries** in five compressed SQLite databases.
 
 ### Build and verify
 
-Use JDK 17, Android SDK platform 35 and build tools 35.0.0. Set ANDROID_HOME or configure the SDK in Android Studio. The first build downloads Gradle and test dependencies.
+Install Android SDK platform 35 and build tools 35.0.0. Open the repository root in an Android Studio version that supports AGP 8.13.2. Select the bundled JDK in Gradle settings and use the project's wrapper. A separate JDK 25 installation is optional.
+
+| Build | JDK | Gradle | Android Gradle Plugin | Kotlin |
+| --- | --- | --- | --- | --- |
+| Android Studio and default CLI | 17, 21 or 25 | 9.1.0 | 8.13.2 | 2.3.0 |
+| Optional CLI with `PP_GRADLE_8=1` | 17 or 21 | 8.11.1 | 8.9.1 | 2.0.21 |
+
+[Gradle supports running on Java 25 starting with 9.1](https://docs.gradle.org/current/userguide/compatibility.html#java_runtime). Both builds target JVM 17 for Android. To run the older wrapper on a compatible JDK, use `PP_GRADLE_8=1 ./gradlew assembleDebug` or set the same environment variable before running `gradlew.bat` on Windows.
+
+Set ANDROID_HOME or configure the SDK in Android Studio. The first build downloads Gradle and test dependencies.
 
 ```sh
 ./gradlew assembleDebug testDebugUnitTest

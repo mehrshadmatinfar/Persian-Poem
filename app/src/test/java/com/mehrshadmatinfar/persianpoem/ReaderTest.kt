@@ -326,6 +326,22 @@ class ReaderTest {
     }
 
     @Test
+    fun seasonalFortune() {
+        // 23, 24 and 30 Azar, then 1 Dey. The Gregorian dates shift across years.
+        for (start in listOf("2024-12-14", "2025-12-15")) {
+            val first = java.time.LocalDate.parse(start)
+            for (offset in -1L..7L) {
+                val date = first.plusDays(offset)
+                assertEquals(date.toString(), offset in 0L..6L, isLastWeekOfAzar(date))
+            }
+        }
+        val m = readyModel()
+        rule.runOnIdle { m.root(Tab.Fortune) }
+        rule.onNodeWithText("انار").assertDoesNotExist()
+        rule.onNodeWithContentDescription("دیوان حافظ").assertExists()
+    }
+
+    @Test
     fun holdingDivan() {
         val m = readyModel()
         rule.runOnIdle { m.root(Tab.Fortune) }
@@ -469,7 +485,7 @@ class ReaderTest {
             if (System.getenv("CHECK_ALL_FAL") == "1") m.ghazals.map { m.library.poem(it.ref)!! }
             else listOf(p)
         all.forEachIndexed { i, poem ->
-            val design = falDesign(i % 4)
+            val design = falDesign(i % 6)
             val card = VerseCard(c, design, poem.verses, "حافظ", null, poem)
             assertEquals(1, card.count)
             val parts = mutableListOf<String>()
@@ -479,6 +495,13 @@ class ReaderTest {
             }
             assertEquals(poem.verses.joinToString("\n"), parts[1])
             assertEquals(poem.summary, parts.last())
+        }
+        for ((i, motif) in listOf(4 to Ornament.Pomegranate, 5 to Ornament.Hafez)) {
+            val themed = Design.decode(falDesign(i).json())
+            assertEquals(motif, themed.ornament)
+            val output = java.io.ByteArrayOutputStream()
+            VerseCard(c, themed, p.verses, "حافظ", null, p).svg(0, output)
+            assertTrue(output.toString("UTF-8").contains(motif.path))
         }
         val design = falDesign().copy(signature = "test <&>")
         val card = VerseCard(c, design, p.verses, "حافظ", null, p)
@@ -496,7 +519,7 @@ class ReaderTest {
         System.getenv("READER_SNAPSHOTS")?.let { dir ->
             File(dir, "sample.svg").writeBytes(svg.toByteArray())
             File(dir, "sample.pdf").writeBytes(pdf.toByteArray())
-            repeat(4) { i ->
+            repeat(6) { i ->
                 val bitmap = VerseCard(c, falDesign(i), p.verses, "حافظ", null, p).bitmap(0)
                 File(dir, "fal$i.png").outputStream().use {
                     bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)

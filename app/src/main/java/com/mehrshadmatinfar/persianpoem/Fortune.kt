@@ -113,8 +113,9 @@ fun ReaderModel.Fortune() {
             .padding(18.dp, 6.dp, 18.dp, 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        val azarWeek = rememberAzarWeek()
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))) {
-            Garden()
+            if (azarWeek) PomegranateBackdrop() else Garden()
             Column(
                 Modifier.fillMaxWidth().padding(top = 26.dp, bottom = 52.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -225,11 +226,7 @@ fun ReaderModel.Fortune() {
                                     .shadow(6.dp, cover)
                                     .background(
                                         Brush.horizontalGradient(
-                                            listOf(
-                                                Color(0xff4d1a29),
-                                                Color(0xff89384b),
-                                                Color(0xff612337),
-                                            )
+                                            if (azarWeek) azarCover else gardenCover
                                         ),
                                         cover,
                                     )
