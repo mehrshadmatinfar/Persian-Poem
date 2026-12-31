@@ -27,7 +27,7 @@ jobs:
         with:
           cmdline-tools-version: '17093898'
           packages: 'platform-tools'
-      - uses: gradle/actions/setup-gradle@v5
+      - uses: gradle/actions/setup-gradle@v6
       - name: Install Android 17 SDK
         run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
       - name: Check reader and fortune cards
