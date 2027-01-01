@@ -26,7 +26,7 @@ object Backup {
             "gap" to 4..36,
             "source" to Source.entries.indices,
         )
-    private val flags = setOf("paired", "en", "keep", "motion", "numbers")
+    private val flags = setOf("paired", "en", "keep", "motion", "numbers", "traditional", "gardenMotion")
     private val refs = setOf("notes", "hearts", "pins", "recent", "fortunes")
     private val name = Regex("[a-zA-Z0-9_-]{1,60}")
     private val ref = Regex("[a-zA-Z0-9_-]{1,60}:[0-9]{1,10}(:[0-9]{1,9})?")

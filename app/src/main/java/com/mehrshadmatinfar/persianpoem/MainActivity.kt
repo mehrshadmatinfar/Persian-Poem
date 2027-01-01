@@ -117,7 +117,7 @@ class MainActivity : ComponentActivity() {
                 }
                 window.decorView.keepScreenOn = s.keep && model.page.tab == Tab.Reader
             }
-            MaterialTheme(colorScheme = palette.tinted(s, dark, model.festival)) {
+            MaterialTheme(colorScheme = palette.tinted(s, dark)) {
                 CompositionLocalProvider(
                     LocalLayoutDirection provides
                         if (s.en) LayoutDirection.Ltr else LayoutDirection.Rtl,
@@ -175,6 +175,7 @@ fun Label(
         fontFamily = font,
         lineHeight = (size * if (font == Nastaliq) 2.7f else 1.65f).sp,
         maxLines = lines,
+        softWrap = lines != 1,
         overflow = TextOverflow.Ellipsis,
         textAlign = if (center) TextAlign.Center else TextAlign.Start,
     )
@@ -314,7 +315,7 @@ fun App(m: ReaderModel) =
         BackHandler(!rootPage || p.tab != Tab.Home) { back() }
         fun title(p: Page) =
             when (p.tab) {
-                Tab.Home -> "Persian Poem"
+                Tab.Home -> "شعر پارسی"
                 Tab.Poet -> library.byKey.getValue(p.key).name
                 Tab.Book -> p.label
                 Tab.Settings -> tr("تنظیمات", "Settings")
@@ -332,7 +333,7 @@ fun App(m: ReaderModel) =
                             NavigationBarItem(
                                 p.tab == t,
                                 { if (p.tab != t) root(t) },
-                                icon = { Icon(icons[i], null) },
+                                icon = { TabIcon(t, icons[i], p.tab == t, settings.motion) },
                                 label = {
                                     Label(
                                         names[i],
@@ -356,7 +357,7 @@ fun App(m: ReaderModel) =
                     if (!ready) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                                Label("Persian Poem", 25, cs.primary, true)
+                                Label("شعر پارسی", 25, cs.primary, true)
                                 if (failed)
                                     Button({ start() }) {
                                         Label(

@@ -17,6 +17,7 @@ import androidx.compose.ui.draw.*
 import androidx.compose.ui.geometry.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.*
 import androidx.compose.ui.text.font.*
@@ -27,32 +28,45 @@ import kotlinx.coroutines.*
 
 // A miniature landscape drawn at screen resolution.
 @Composable
-fun BoxScope.Garden() {
-    val festival = LocalReader.current.festival
-    if (festival.hasScene) {
-        FestivalBackdrop(festival)
-        return
-    }
-    val accent = LocalReader.current.settings.accent
+fun BoxScope.Garden(daily: Boolean = false) {
+    val model = LocalReader.current
+    val festival = model.festival
+    val settings = model.settings
+    val moving = daily && settings.motion && settings.gardenMotion
+    val sky =
+        if (daily) {
+            val time = model.clock
+            val current = remember(time) { skyAt(time) }
+            if (moving)
+                key(current.daytime) {
+                    val position by
+                        animateFloatAsState(current.progress, tween(900), label = "Sky position")
+                    current.copy(progress = position)
+                }
+            else current
+        } else null
+    val accent = settings.accent
     val base = tones[accent]
     fun tone(orig: Color, b: Float) =
-        if (accent == 0) orig
-        else lerp(base, if (b < 0) Color.Black else Color.White, kotlin.math.abs(b))
+        if (accent == 0) orig else lerp(base, if (b < 0) Color.Black else Color.White, abs(b))
     Canvas(Modifier.matchParentSize()) {
         val w = size.width
         val h = size.height
-        drawRect(
-            Brush.verticalGradient(
-                listOf(tone(Color(0xff073e3a), -.53f), tone(Color(0xff126658), -.07f))
+        if (sky != null) drawDailySky(sky, base)
+        else {
+            drawRect(
+                Brush.verticalGradient(
+                    listOf(tone(Color(0xff073e3a), -.53f), tone(Color(0xff126658), -.07f))
+                )
             )
-        )
-        drawCircle(gold, w * .048f, Offset(.15f * w, .74f * h))
-        for (i in 1..29) {
-            drawCircle(
-                gold.copy(alpha = .32f),
-                if (i % 3 == 0) 1.1.dp.toPx() else .6.dp.toPx(),
-                Offset(w * ((i * 31) % 100) / 100, h * ((i * 13) % 87) / 100),
-            )
+            drawCircle(gold, w * .048f, Offset(.15f * w, .74f * h))
+            for (i in 1..29) {
+                drawCircle(
+                    gold.copy(alpha = .32f),
+                    if (i % 3 == 0) 1.1.dp.toPx() else .6.dp.toPx(),
+                    Offset(w * ((i * 31) % 100) / 100, h * ((i * 13) % 87) / 100),
+                )
+            }
         }
         for (i in 0..2) {
             val path =
@@ -80,25 +94,56 @@ fun BoxScope.Garden() {
                 )[i],
             )
         }
-        for ((x, y) in listOf(.04f to .54f, .085f to .69f, .93f to .61f, .967f to .49f)) {
-            val center = x * w
-            val top = y * h
-            val base = h * .97f
-            val r = w * .028f
-            val p =
+    }
+    val wind =
+        if (moving) {
+            rememberInfiniteTransition(label = "Breeze")
+                .animateFloat(
+                    initialValue = 0f,
+                    targetValue = 2f * PI.toFloat(),
+                    animationSpec = infiniteRepeatable(tween(5600, easing = LinearEasing)),
+                    label = "Cypresses",
+                )
+        } else null
+    Spacer(
+        Modifier.matchParentSize().graphicsLayer().drawWithCache {
+            val h = size.height
+            val baseY = h * .97f
+            val r = size.width * .028f
+            val trees = listOf(.04f to .54f, .085f to .69f, .93f to .61f, .967f to .49f)
+            val silhouettes = trees.map { (x, y) ->
+                val center = x * size.width
+                val top = y * h
                 Path().apply {
-                    moveTo(center, base)
-                    cubicTo(center - r, base, center - r, top + h * .2f, center, top)
-                    cubicTo(center + r, top + h * .2f, center + r, base, center, base)
+                    moveTo(center, baseY)
+                    cubicTo(center - r, baseY, center - r, top + h * .2f, center, top)
+                    cubicTo(center + r, top + h * .2f, center + r, baseY, center, baseY)
                 }
-            drawPath(p, tone(Color(0xff063732), -.58f))
-            drawLine(
-                gold.copy(alpha = .5f),
-                Offset(center, top + h * .12f),
-                Offset(center, h),
-                1.5f,
-            )
+            }
+            val shade = tone(Color(0xff063732), -.58f)
+            onDrawBehind {
+                trees.forEachIndexed { index, (x, y) ->
+                    val basePoint = Offset(x * size.width, baseY)
+                    val angle =
+                        wind?.let {
+                            1.4f * sin(it.value + x * 4) + .35f * sin(2 * it.value + y * 8)
+                        } ?: 0f
+                    rotate(angle, basePoint) {
+                        drawPath(silhouettes[index], shade)
+                        drawLine(
+                            gold.copy(alpha = .5f),
+                            Offset(basePoint.x, (y + .12f) * h),
+                            basePoint,
+                            1.5f,
+                        )
+                    }
+                }
+            }
         }
+    )
+    when {
+        festival.hasScene -> FestivalBackdrop(festival)
+        festival == Festival.Azar -> PomegranateBackdrop()
     }
 }
 
@@ -131,9 +176,10 @@ fun ReaderModel.Home() {
         if (verse != null)
             item {
                 Box(Modifier.fillMaxWidth().clip(soft).clickable { read(verse.ref, 0) }) {
-                    Garden()
+                    Garden(daily = true)
                     Column(
-                        Modifier.fillMaxWidth().padding(22.dp, 21.dp, 22.dp, if (festival.hasScene) 88.dp else 48.dp),
+                        Modifier.fillMaxWidth()
+                            .padding(32.dp, 43.dp, 32.dp, if (festival.hasScene) 88.dp else 48.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         Label(tr("✦   بیت روز   ✦", "✦   Verse of the day   ✦"), 13, gold, true)
@@ -182,7 +228,7 @@ fun ReaderModel.Home() {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(installed.sortedByDescending { it.key in favPoets }) { p ->
                     Column(
-                        Modifier.widthIn(min = 60.dp, max = 100.dp)
+                        Modifier.widthIn(min = 62.dp)
                             .clip(soft)
                             .clickable { open(Tab.Poet, p.key) }
                             .padding(4.dp),
@@ -306,14 +352,13 @@ fun ReaderModel.Shelves(downloads: Boolean) {
                     (if (it in installed) 2 else 0) + (if (it.key in favPoets) 1 else 0)
                 }
         }
-    val toGet =
-        results.filter {
-            it !in installed ||
-                ((source == Source.Auto || source == Source.Ganjoor) &&
-                    it.archive > 0 &&
-                    it.works > library.count(it) &&
-                    !library.overrideFile(it).exists())
-        }
+    val toGet = results.filter {
+        it !in installed ||
+            ((source == Source.Auto || source == Source.Ganjoor) &&
+                it.archive > 0 &&
+                it.works > library.count(it) &&
+                !library.overrideFile(it).exists())
+    }
     val state = rememberLazyListState()
     LaunchedEffect(century, poetQuery, source, localOnly) { state.scrollToItem(0) }
     Feed(state) {
@@ -347,7 +392,8 @@ fun ReaderModel.Shelves(downloads: Boolean) {
                             else
                                 Button(
                                     { pending = toGet },
-                                    enabled = toGet.isNotEmpty() && progress.isEmpty() && !importing,
+                                    enabled =
+                                        toGet.isNotEmpty() && progress.isEmpty() && !importing,
                                 ) {
                                     Label(
                                         tr("دریافت همه", "Get all") + " (" + num(toGet.size) + ")",
@@ -414,7 +460,7 @@ fun ReaderModel.Shelves(downloads: Boolean) {
             ) {
                 Portrait(p)
                 Column(Modifier.weight(1f)) {
-                    Label(p.name, 16, bold = true)
+                    Label(p.name, 16, bold = true, lines = 1)
                     Label(
                         listOfNotNull(
                                 if (p.century > 0) tr("قرن ", "C. ") + num(p.century) else null,
@@ -632,7 +678,7 @@ fun Field(q: String, hint: String, change: (String) -> Unit) {
 fun ChoiceRow(values: List<String>, index: Int, choose: (Int) -> Unit) {
     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         itemsIndexed(values) { i, t ->
-            FilterChip(i == index, { choose(i) }, { Label(t, 14) }, shape = CircleShape)
+            FilterChip(i == index, { choose(i) }, { Label(t, 14, lines = 1) }, shape = CircleShape)
         }
     }
 }

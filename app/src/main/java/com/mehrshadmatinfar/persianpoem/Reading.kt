@@ -33,8 +33,11 @@ import kotlinx.coroutines.*
 @Composable
 fun ReaderModel.Read(page: Page) {
     val ref = page.key
+    val traditional = settings.traditional
     val poem by
-        produceState<Poem?>(null, ref) { value = withContext(Dispatchers.IO) { library.poem(ref) } }
+        produceState<Poem?>(null, ref, traditional) {
+            value = withContext(Dispatchers.IO) { library.poem(ref, traditional) }
+        }
     if (poem == null) {
         Busy()
         return
@@ -77,24 +80,36 @@ fun ReaderModel.Read(page: Page) {
             if (this@Read.page == page) read(nextRef, 0, replace = true)
         }
     }
-    BackHandler(this.page == page && (selected != -1 || full)) { if (selected != -1) selected = -1 else full = false }
+    BackHandler(this.page == page && (selected != -1 || full)) {
+        if (selected != -1) selected = -1 else full = false
+    }
     if (!full)
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 5.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Action(Icons.AutoMirrored.Outlined.ArrowBack, tr("بازگشت", "Back")) { back() }
-            Column(Modifier.weight(1f)) {
-                Label(poet.name, 17, bold = true, lines = 1)
-                Label(p.title, 12, cs.onSurfaceVariant, lines = 1)
+        BoxWithConstraints(Modifier.fillMaxWidth().padding(horizontal = 5.dp)) {
+            val compact = maxWidth < 288.dp + with(LocalDensity.current) { 84.sp.toDp() }
+            val actions =
+                @Composable {
+                    RecitationAction(p, selected)
+                    Action(Icons.Outlined.Image, tr("تصویر شعر", "Verse card")) { studio = true }
+                    Heart(ref in hearts) { toggle("hearts", ref) }
+                    Action(Icons.Outlined.TextFields, tr("تنظیم مطالعه", "Reading options")) {
+                        tools = true
+                    }
+                    Action(Icons.Outlined.Fullscreen, tr("تمام صفحه", "Fullscreen")) { full = true }
+                }
+            Column {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Action(Icons.AutoMirrored.Outlined.ArrowBack, tr("بازگشت", "Back")) { back() }
+                    Column(Modifier.weight(1f)) {
+                        Label(poet.name, 17, bold = true, lines = 1)
+                        Label(p.title, 12, cs.onSurfaceVariant, lines = 1)
+                    }
+                    if (!compact) actions()
+                }
+                if (compact)
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                        actions()
+                    }
             }
-            RecitationAction(p, selected)
-            Action(Icons.Outlined.Image, tr("تصویر شعر", "Verse card")) { studio = true }
-            Heart(ref in hearts) { toggle("hearts", ref) }
-            Action(Icons.Outlined.TextFields, tr("تنظیم مطالعه", "Reading options")) {
-                tools = true
-            }
-            Action(Icons.Outlined.Fullscreen, tr("تمام صفحه", "Fullscreen")) { full = true }
         }
     val s = settings
     val font = readerFont(s.font)
@@ -200,10 +215,25 @@ fun ReaderModel.Read(page: Page) {
                             .background(cs.surfaceContainer)
                             .padding(18.dp)
                     ) {
-                        Label(tr("دربارهٔ غزل", "About this ghazal"), 16, cs.primary, true)
+                        Label(
+                            if (p.traditional) tr("تعبیر سنتی فال", "Traditional interpretation")
+                            else tr("دربارهٔ غزل", "About this ghazal"),
+                            16,
+                            cs.primary,
+                            true,
+                        )
                         Spacer(Modifier.height(8.dp))
                         Label(p.summary, 16)
-                        Label(tr("خلاصه از گنجور", "Summary from Ganjoor"), 12, cs.onSurfaceVariant)
+                        Label(
+                            if (p.traditional)
+                                tr(
+                                    "پایگاه فال حافظ · محمود اسکندری",
+                                    "Hafez Faal · Mahmoud Eskandari",
+                                )
+                            else tr("خلاصه از گنجور", "Summary from Ganjoor"),
+                            12,
+                            cs.onSurfaceVariant,
+                        )
                     }
                 }
             item {
@@ -322,6 +352,12 @@ fun ReaderModel.Read(page: Page) {
                         } else
                             Label(
                                 tr("مجموعهٔ گنجور رومیزی", "Desktop Ganjoor collection"),
+                                13,
+                                cs.primary,
+                            )
+                        if (p.traditional)
+                            Label(
+                                "HafezFaalDatabase · Mahmoud Eskandari · GPL-3.0",
                                 13,
                                 cs.primary,
                             )

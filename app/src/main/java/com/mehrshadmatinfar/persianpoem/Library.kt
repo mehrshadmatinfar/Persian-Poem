@@ -42,7 +42,11 @@ data class Poem(
     val meter: String = "",
     val summary: String = "",
     val url: String = "",
+    val traditional: Boolean = false,
 ) {
+    val summaryTitle
+        get() = if (traditional) "تعبیر سنتی فال" else "تفسیر ادبی گنجور"
+
     val ref
         get() = "$key:$id"
 
@@ -293,11 +297,21 @@ class Library(internal val ctx: Context) {
 
     fun book(key: String, title: String) = rows(key, "WHERE book=? ORDER BY seq", arrayOf(title))
 
-    fun poem(ref: String): Poem? {
+    private val interpretations by lazy {
+        ctx.assets.open("hafez-faal.json").bufferedReader().use {
+            org.json.JSONObject(it.readText())
+        }
+    }
+
+    fun poem(ref: String, traditional: Boolean = false): Poem? {
         val key = ref.substringBefore(':')
         if (byKey[key]?.let(::installed) != true) return null
-        return rows(key, "WHERE id=?", arrayOf(ref.substringAfter(':').substringBefore(':')), true)
-            .firstOrNull()
+        val poem =
+            rows(key, "WHERE id=?", arrayOf(ref.substringAfter(':').substringBefore(':')), true)
+                .firstOrNull() ?: return null
+        if (!traditional || key != "hafez" || !poem.url.startsWith("/hafez/ghazal/")) return poem
+        val text = interpretations.optString(poem.url.trimEnd('/'))
+        return if (text.isBlank()) poem else poem.copy(summary = text, traditional = true)
     }
 
     fun at(p: Poet, seq: Int) = rows(p.key, "WHERE seq=?", arrayOf(seq.toString()), true).single()

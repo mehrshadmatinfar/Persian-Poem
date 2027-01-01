@@ -65,6 +65,7 @@ internal fun ObserveCivilDate(model: ReaderModel) {
             }
         val filter =
             IntentFilter(Intent.ACTION_DATE_CHANGED).apply {
+                addAction(Intent.ACTION_TIME_TICK)
                 addAction(Intent.ACTION_TIME_CHANGED)
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             }
@@ -79,13 +80,10 @@ internal fun ObserveCivilDate(model: ReaderModel) {
 }
 
 internal val gardenCover = listOf(Color(0xff4d1a29), Color(0xff89384b), Color(0xff612337))
-internal val azarCover = listOf(Color(0xff780f29), Color(0xffcc3548), Color(0xff8a102d))
 
 @Composable
 internal fun BoxScope.PomegranateBackdrop() {
-    val sky = listOf(Color(0xff380e23), Color(0xff871d38))
     Canvas(Modifier.matchParentSize()) {
-        drawRect(Brush.verticalGradient(sky))
         val w = size.width
         val h = size.height
         repeat(43) { i ->

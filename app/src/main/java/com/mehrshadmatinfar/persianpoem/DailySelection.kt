@@ -188,7 +188,7 @@ internal fun ReaderModel.DailyChoices() {
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Checkbox(checked, null)
-                                Label(poet.name, mod = Modifier.padding(horizontal = 12.dp))
+                                Label(poet.name, mod = Modifier.padding(horizontal = 12.dp), lines = 1)
                             }
                         }
                     }
