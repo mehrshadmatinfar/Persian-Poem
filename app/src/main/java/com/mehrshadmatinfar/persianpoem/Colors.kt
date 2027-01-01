@@ -18,12 +18,9 @@ val tones =
         Color(it)
     }
 
-internal fun ColorScheme.tinted(s: Settings, dark: Boolean, festival: Festival): ColorScheme {
-    val tone = when (festival) {
-        Festival.Nowruz -> Color(0xff28703e)
-        Festival.Fire -> Color(0xffa13717)
-        else -> if (s.accent == 0) return this else tones[s.accent]
-    }
+internal fun ColorScheme.tinted(s: Settings, dark: Boolean): ColorScheme {
+    if (s.accent == 0) return this
+    val tone = tones[s.accent]
     fun light(t: Float) = lerp(tone, Color.White, t)
     fun shade(t: Float) = lerp(tone, Color.Black, t)
     val base =
@@ -67,15 +64,6 @@ fun ReaderModel.ColorChoices() {
         if (settings.en) listOf("Jade", "Indigo", "Iris", "Rose", "Copper", "Olive", "Slate")
         else listOf("یشمی", "لاجوردی", "بنفش", "اناری", "مسی", "زیتونی", "خاکستری")
     Label(tr("رنگ برنامه", "App color") + "  ·  " + labels[settings.accent], 14)
-    if (festival.hasScene) {
-        Label(
-            if (festival == Festival.Nowruz)
-                tr("رنگ انتخابی پس از سیزدهم فروردین بازمی‌گردد.", "Your color returns after Nowruz on 14 Farvardin.")
-            else tr("رنگ انتخابی پس از چهارشنبه‌سوری بازمی‌گردد.", "Your color returns after Chaharshanbe Suri."),
-            13,
-            cs.onSurfaceVariant,
-        )
-    }
     Row(
         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
         horizontalArrangement = Arrangement.spacedBy(3.dp),

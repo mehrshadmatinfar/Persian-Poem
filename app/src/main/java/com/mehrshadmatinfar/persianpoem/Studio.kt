@@ -52,7 +52,7 @@ private val falColors =
         listOf("#FFFDF6", "#F8E8DB", "#4C1D2D"),
     )
 
-fun falDesign(index: Int = 0): Design {
+fun falDesign(index: Int = 5): Design {
     val colors = falColors[index]
     return Design(
         width = 1440,
@@ -62,7 +62,6 @@ fun falDesign(index: Int = 0): Design {
         ink = colors[2],
         fortune = true,
         frame = index != 3 && index != 6,
-        boxedSummary = index == 6,
         ornament = when (index) {
             4 -> Ornament.Pomegranate
             5 -> Ornament.Hafez
@@ -253,7 +252,7 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
             }
         }
     }
-    LaunchedEffect(d, verses, background, current, isFal) {
+    LaunchedEffect(d, verses, background, current, isFal, p.summary) {
         card = null
         delay(60)
         val bg = background
@@ -442,13 +441,13 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                         set(d.copy(fortune = it))
                                     }
                                     val falNames =
-                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose", "Pomegranate", "Hafez", "Framed summary")
-                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ", "انار", "حافظ", "قاب تفسیر")
+                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose", "Pomegranate", "Hafez", "Parchment")
+                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ", "انار", "حافظ", "کاغذی")
                                     Row(
                                         Modifier.horizontalScroll(rememberScrollState()),
                                         horizontalArrangement = Arrangement.spacedBy(7.dp),
                                     ) {
-                                        (listOf(6) + (0..5)).forEach { i ->
+                                        listOf(5, 0, 1, 2, 3, 4, 6).forEach { i ->
                                             val colors = falColors[i]
                                             Box(
                                                 Modifier.clip(RoundedCornerShape(12.dp))
@@ -556,7 +555,7 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                 Tune(tr("فاصلهٔ بیت‌ها", "Verse spacing"), d.gap, 0f..2f) {
                                     set(d.copy(gap = it))
                                 }
-                                ChoiceRow(
+                                if (!isFal) ChoiceRow(
                                     if (settings.en) listOf("Center", "Right", "Left")
                                     else listOf("وسط", "راست", "چپ"),
                                     d.align,

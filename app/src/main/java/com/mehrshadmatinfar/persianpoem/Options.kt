@@ -88,9 +88,16 @@ fun ReaderModel.Options() {
                 ChoiceRow(listOf("فارسی", "English"), if (s.en) 1 else 0) {
                     change(s.copy(en = it == 1))
                 }
-                Toggle(tr("پویانمایی صفحات و فال حافظ", "Animate pages and the Divan"), s.motion) {
+                Toggle(tr("پویانمایی‌های برنامه", "App animations"), s.motion) {
                     change(s.copy(motion = it))
                 }
+                if (s.motion)
+                    Toggle(
+                        tr("حرکت آسمان و سروهای بیت روز", "Animate the daily sky and cypresses"),
+                        s.gardenMotion,
+                    ) {
+                        change(s.copy(gardenMotion = it))
+                    }
             }
         }
         item { Section(tr("مطالعه", "Reading")) }
@@ -99,6 +106,33 @@ fun ReaderModel.Options() {
                 Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
             ) {
                 ReadingControls()
+            }
+        }
+        item { Section(tr("تفسیر فال حافظ", "Hafez commentary")) }
+        item {
+            Column(
+                Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
+            ) {
+                ChoiceRow(
+                    listOf(tr("تفسیر گنجور", "Ganjoor"), tr("تعبیر سنتی", "Traditional")),
+                    if (s.traditional) 1 else 0,
+                ) {
+                    change(s.copy(traditional = it == 1))
+                }
+                Label(
+                    if (s.traditional)
+                        tr(
+                            "تعبیرهای پایگاه فال حافظِ محمود اسکندری برای ۴۹۳ غزل در دسترس است. برای غزل‌های ۴۵۲ و ۴۶۰ تفسیر گنجور نمایش داده می‌شود.",
+                            "Mahmoud Eskandari’s Hafez Faal covers 493 ghazals. Ghazals 452 and 460 use Ganjoor.",
+                        )
+                    else
+                        tr(
+                            "خلاصهٔ ادبی گنجور برای هر ۴۹۵ غزل در دسترس است.",
+                            "Literary summaries from Ganjoor cover all 495 ghazals.",
+                        ),
+                    13,
+                    cs.onSurfaceVariant,
+                )
             }
         }
         item { Section(tr("بیت روز و ویجت", "Daily verse & widget")) }
@@ -172,6 +206,16 @@ fun ReaderModel.Credits() {
             )
         }
         item {
+            Label(
+                tr(
+                    "تعبیرهای سنتی از پایگاه فال حافظِ محمود اسکندری، با تطبیق متن غزل‌ها و حذف دو مدخل خالی",
+                    "Traditional readings from Mahmoud Eskandari’s Hafez Faal, matched by poem text with two empty entries omitted.",
+                ) + "\ngithub.com/mahmoud-eskandari/HafezFaalDatabase · GPL-3.0",
+                13,
+                cs.onSurfaceVariant,
+            )
+        }
+        item {
             RowButton(
                 tr("تلگرام برنامه‌نویس", "Developer on Telegram"),
                 "@mehrshadmatinfar",
@@ -202,11 +246,21 @@ fun ReaderModel.Credits() {
             }
         }
         items(
-            listOf("Ganjoor-LICENSE.txt", "Vazirmatn-OFL.txt", "Naskh-OFL.txt", "Nastaliq-OFL.txt")
+            listOf(
+                "Ganjoor-LICENSE.txt",
+                "HafezFaal-LICENSE.txt",
+                "Vazirmatn-OFL.txt",
+                "Naskh-OFL.txt",
+                "Nastaliq-OFL.txt",
+            )
         ) { name ->
             RowButton(
                 name.substringBefore('-'),
-                if (name.startsWith("Ganjoor")) "CC BY-NC-SA 4.0" else "SIL OFL 1.1",
+                when (name.substringBefore('-')) {
+                    "Ganjoor" -> "CC BY-NC-SA 4.0"
+                    "HafezFaal" -> "GPL-3.0"
+                    else -> "SIL OFL 1.1"
+                },
             ) {
                 license = name
             }

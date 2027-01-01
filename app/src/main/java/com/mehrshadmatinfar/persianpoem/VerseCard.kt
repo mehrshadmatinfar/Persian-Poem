@@ -7,8 +7,6 @@ import android.text.*
 import kotlin.math.*
 import org.json.JSONObject
 
-internal const val SUMMARY_COLOR = "#8B001B"
-
 val palettes =
     listOf(
         listOf("#073E3A", "#187462", "#FFF5D9"),
@@ -69,7 +67,6 @@ data class Design(
     val document: Int = 0,
     val fortune: Boolean = false,
     val ornament: Ornament = Ornament.None,
-    val boxedSummary: Boolean = false,
 ) {
     fun json() =
         JSONObject()
@@ -99,7 +96,6 @@ data class Design(
                 put("document", document)
                 put("fortune", fortune)
                 put("ornament", ornament.name)
-                put("boxedSummary", boxedSummary)
             }
             .toString()
 
@@ -132,7 +128,6 @@ data class Design(
                     optInt("document", 0).coerceIn(0, 2),
                     optBoolean("fortune", false),
                     Ornament.entries.find { it.name == optString("ornament") } ?: Ornament.None,
-                    optBoolean("boxedSummary", false),
                 )
             }
     }
@@ -175,7 +170,7 @@ class VerseCard(
             .filter { it.isNotBlank() }
             .joinToString("  ·  ")
     private val footer = if (byline.isBlank()) null else layout(byline, u * .032f, true)
-    private var gap = u * d.gap * .051f
+    private val gap = u * d.gap * .051f
     private val room = h - 2 * inset - (footer?.let { it.height + .04f * u } ?: 0f)
 
     private fun layout(
@@ -204,12 +199,6 @@ class VerseCard(
             .build()
     }
 
-    internal val summaryBox =
-        if (d.boxedSummary && d.fortune && ghazal != null) {
-            val bottom = min(.88f * h, inset + room)
-            RectF(.115f * w, min(.68f * h, bottom - room * .24f), .885f * w, bottom)
-        } else null
-
     private fun fitted(
         text: String,
         maxSize: Float,
@@ -226,53 +215,60 @@ class VerseCard(
         return layout(text, low, caption, width)
     }
 
-    private fun fitBoxedFortune(p: Poem, box: RectF) {
+    private data class Block(val layout: StaticLayout, val x: Float, val y: Float)
+
+    // One geometry for preview, bitmap, PDF and SVG. Each hemistich has its own RTL baseline.
+    private fun fortuneBlocks(p: Poem): List<Block> = buildList {
         val title = layout("فال حافظ  ·  " + p.title, u * .035f, true)
-        val width = (box.width() - .08f * u).toInt()
-        val header = layout("تفسیر ادبی گنجور", u * .025f, true, width)
-        gap = min(u * (.016f + d.gap * .024f), room * .04f)
-        val body =
-            fitted(
-                p.verses.joinToString("\n"),
-                u * .055f * d.scale,
-                box.top - inset - title.height - gap - .04f * u,
-                lineWidth,
-                false,
-            )
-        val summary =
-            fitted(
-                p.summary,
-                u * .032f * d.scale,
-                box.height() - header.height - u * .046f,
-                width,
-                true,
-            )
-        pages[0].addAll(listOf(title, body, header, summary))
+        val header = layout("◆   ${p.summaryTitle}   ◆", u * .028f, true)
+        val summary = fitted(p.summary, u * .033f * d.scale, room * .265f, lineWidth, true)
+        val summaryTop = inset + room - summary.height
+        val headerTop = summaryTop - u * .012f - header.height
+        add(Block(title, inset, inset))
+
+        val couplets = p.verses.map { it.lines() }
+        val lines = couplets.flatten()
+        val margin = min(u * .025f, room * .025f)
+        val top = inset + title.height + margin
+        val available = headerTop - margin - top
+        val between = .35f + d.gap
+        val units = lines.size + (lines.size - 1) * (d.spacing - 1) + couplets.lastIndex * between
+        val sample = layout(lines.first(), u * .05f).paint
+        val longest = lines.maxOf { sample.measureText(it) }
+        val maxSize =
+            min(u * .055f * d.scale, sample.textSize * lineWidth * .66f / longest.coerceAtLeast(1f))
+        val size =
+            fitted(lines.first(), maxSize, available / units, lineWidth, false).paint.textSize
+        val blocks = couplets.map { pair -> pair.map { layout(it, size) } }
+        val lineHeight = blocks.maxOf { pair -> pair.maxOf { it.height } }.toFloat()
+        val step = lineHeight * d.spacing
+        val extra = (available - lineHeight * units).coerceAtLeast(0f)
+        val spread = min(extra / (couplets.size + 1), lineHeight * .75f)
+        val verseGap = lineHeight * between + spread
+        var y = top + (extra - spread * couplets.lastIndex) * (.5f + d.dy)
+        for ((verse, pair) in blocks.withIndex()) {
+            for ((part, line) in pair.withIndex()) {
+                val left = line.getLineLeft(0)
+                val right = line.getLineRight(0)
+                val x =
+                    when {
+                        verse == blocks.lastIndex -> (w - left - right) / 2
+                        part == 0 -> w - inset - right
+                        else -> inset - left
+                    }
+                add(Block(line, x + d.dx * .05f * u, y))
+                y += step
+            }
+            y += verseGap
+        }
+        add(Block(header, inset, headerTop))
+        add(Block(summary, inset, summaryTop))
     }
 
-    // The complete text and summary must fit the very same canvas, including the byline.
-    private fun fitFortune(p: Poem) {
-        val title = layout("فال حافظ  ·  " + p.title, u * .035f, true)
-        val header = layout("◆   تفسیر ادبی گنجور   ◆", u * .029f, true)
-        val body = p.verses.joinToString("\n")
-        fun blocks(size: Float) =
-            listOf(title, layout(body, size), header, layout(p.summary, size * .82f, true))
-        gap = min(u * (.013f + d.gap * .023f), room * .04f)
-        var low = .5f
-        var high = u * .055f * d.scale
-        repeat(13) {
-            val mid = (low + high) / 2
-            if (blocks(mid).sumOf { it.height } + 3 * gap <= room) low = mid else high = mid
-        }
-        pages[0].addAll(blocks(low))
-    }
+    private val fortune = if (d.fortune && ghazal != null) fortuneBlocks(ghazal) else null
 
     init {
-        when {
-            summaryBox != null && ghazal != null -> fitBoxedFortune(ghazal, summaryBox)
-            d.fortune && ghazal != null -> fitFortune(ghazal)
-            else -> paginate(verses)
-        }
+        if (fortune == null) paginate(verses)
     }
 
     private fun paginate(verses: List<String>) {
@@ -363,12 +359,6 @@ class VerseCard(
             cv.drawRect(0f, 0f, w, h, paint)
             paint.shader = null
         } else if (d.mode != 3) cv.drawColor(start)
-        summaryBox?.let { box ->
-            paint.color = Color.parseColor(SUMMARY_COLOR)
-            paint.style = Paint.Style.STROKE
-            paint.strokeWidth = u * .007f
-            cv.drawRoundRect(box, u * .118f, u * .072f, paint)
-        }
         if (d.frame) {
             paint.color = ink
             paint.alpha = 140
@@ -407,29 +397,19 @@ class VerseCard(
     }
 
     internal fun positions(index: Int, draw: (StaticLayout, Float, Float) -> Unit) {
-        val blocks = pages[index.coerceIn(0, pages.lastIndex)]
-        val main = if (summaryBox == null) blocks else blocks.take(2)
-        val height = main.sumOf { it.height } + gap * (main.size - 1)
-        val availableHeight = summaryBox?.let { it.top - inset - u * .04f } ?: room
-        var y = inset + (availableHeight - height).coerceAtLeast(0f) * (.5f + d.dy)
-        for (layout in main) {
-            val available =
-                (w -
-                        layout.let { l -> (0 until l.lineCount).maxOf { l.getLineWidth(it) } } -
-                        u * .13f)
-                    .coerceAtLeast(0f)
-            val x = inset + if (d.align == 0) available * d.dx else 0f
-            draw(layout, x, y)
-            y += layout.height + gap
-        }
-        summaryBox?.let { box ->
-            val header = blocks[2]
-            val summary = blocks[3]
-            val spacing = u * .008f
-            val top = box.centerY() - (header.height + summary.height + spacing) / 2
-            val left = (w - summary.width) / 2
-            draw(header, left, top)
-            draw(summary, left, top + header.height + spacing)
+        if (fortune != null) {
+            for ((layout, x, y) in fortune) draw(layout, x, y)
+        } else {
+            val blocks = pages[index.coerceIn(0, pages.lastIndex)]
+            val height = blocks.sumOf { it.height } + gap * (blocks.size - 1)
+            var y = inset + (room - height).coerceAtLeast(0f) * (.5f + d.dy)
+            for (layout in blocks) {
+                val width = (0 until layout.lineCount).maxOf { layout.getLineWidth(it) }
+                val available = (w - width - u * .13f).coerceAtLeast(0f)
+                val x = inset + if (d.align == 0) available * d.dx else 0f
+                draw(layout, x, y)
+                y += layout.height + gap
+            }
         }
         footer?.let { draw(it, inset, h - inset - it.height) }
     }

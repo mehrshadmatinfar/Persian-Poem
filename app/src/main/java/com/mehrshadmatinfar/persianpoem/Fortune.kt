@@ -113,11 +113,11 @@ fun ReaderModel.Fortune() {
             .padding(18.dp, 6.dp, 18.dp, 28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
-        val azarWeek = festival == Festival.Azar
         Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(32.dp))) {
-            if (azarWeek) PomegranateBackdrop() else Garden()
+            Garden()
             Column(
-                Modifier.fillMaxWidth().padding(top = 26.dp, bottom = if (festival.hasScene) 88.dp else 52.dp),
+                Modifier.fillMaxWidth()
+                    .padding(top = 26.dp, bottom = if (festival.hasScene) 88.dp else 52.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Label(tr("نیت کنید", "Make a wish"), 27, gold, true, font = Naskh)
@@ -224,17 +224,7 @@ fun ReaderModel.Fortune() {
                                         cameraDistance = 18 * density
                                     }
                                     .shadow(6.dp, cover)
-                                    .background(
-                                        Brush.horizontalGradient(
-                                            when (festival) {
-                                                Festival.Azar -> azarCover
-                                                Festival.Fire -> listOf(Color(0xff7c1c0c), Color(0xffbc4816), Color(0xff782412))
-                                                Festival.Nowruz -> listOf(Color(0xff123f33), Color(0xff247552), Color(0xff164936))
-                                                else -> gardenCover
-                                            }
-                                        ),
-                                        cover,
-                                    )
+                                    .background(Brush.horizontalGradient(gardenCover), cover)
                                     .border(1.dp, gold, cover)
                                     .padding(7.dp)
                                     .border(1.dp, gold.copy(.65f), RoundedCornerShape(4.dp)),
@@ -280,7 +270,16 @@ fun ReaderModel.Fortune() {
         Spacer(Modifier.height(12.dp))
         Label(
             num(ghazals.size) +
-                tr(" غزل حافظ همراه با خلاصهٔ ادبی گنجور", " ghazals with summaries from Ganjoor"),
+                if (settings.traditional)
+                    tr(
+                        " غزل حافظ با تعبیر سنتی یا تفسیر گنجور",
+                        " ghazals with traditional or Ganjoor commentary",
+                    )
+                else
+                    tr(
+                        " غزل حافظ همراه با خلاصهٔ ادبی گنجور",
+                        " ghazals with summaries from Ganjoor",
+                    ),
             13,
             cs.onSurfaceVariant,
             center = true,

@@ -44,6 +44,8 @@ data class Settings(
     val en: Boolean = false,
     val paired: Boolean = false,
     val accent: Int = 0,
+    val traditional: Boolean = false,
+    val gardenMotion: Boolean = true,
 )
 
 class ReaderModel(app: Application) : AndroidViewModel(app) {
@@ -62,6 +64,8 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
             prefs.getBoolean("en", false),
             prefs.getBoolean("paired", false),
             prefs.getInt("accent", 0),
+            prefs.getBoolean("traditional", false),
+            prefs.getBoolean("gardenMotion", true),
         )
 
     var settings by mutableStateOf(loadSettings())
@@ -73,6 +77,8 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
             .edit()
             .putInt("theme", s.theme)
             .putInt("accent", s.accent)
+            .putBoolean("traditional", s.traditional)
+            .putBoolean("gardenMotion", s.gardenMotion)
             .putInt("font", s.font)
             .putInt("size", s.size)
             .putInt("gap", s.gap)
@@ -105,10 +111,14 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
     fun toast(s: String) =
         Toast.makeText(getApplication<Application>(), s, Toast.LENGTH_LONG).show()
 
-    private var date by mutableStateOf(java.time.LocalDate.now())
+    internal var clock by mutableStateOf(java.time.ZonedDateTime.now())
+        private set
+
+    private val date by derivedStateOf { clock.toLocalDate() }
     internal val festival by derivedStateOf { festivalOn(date) }
     internal var dailySelection by mutableStateOf(DailySelection.read(Daily.prefs(app)))
         private set
+
     private var dayJob: Job? = null
 
     internal fun chooseDaily(selection: DailySelection) {
@@ -118,18 +128,24 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         refreshDay(force = true)
     }
 
-    fun refreshDay(force: Boolean = false, today: java.time.LocalDate = java.time.LocalDate.now()) {
-        if (!force && date == today) return
-        date = today
+    fun refreshDay(
+        force: Boolean = false,
+        now: java.time.ZonedDateTime = java.time.ZonedDateTime.now(),
+    ) {
+        val today = now.toLocalDate()
+        val previous = date
+        clock = now
+        if (!force && previous == today) return
         if (!ready) return
         dayJob?.cancel()
         dayJob = viewModelScope.launch {
-            val verse = try {
-                withContext(Dispatchers.IO) { library.daily(today) }
-            } catch (_: android.database.sqlite.SQLiteException) {
-                toast(tr("دریافت بیت روز ممکن نشد.", "Could not load the daily verse."))
-                return@launch
-            }
+            val verse =
+                try {
+                    withContext(Dispatchers.IO) { library.daily(today) }
+                } catch (_: android.database.sqlite.SQLiteException) {
+                    toast(tr("دریافت بیت روز ممکن نشد.", "Could not load the daily verse."))
+                    return@launch
+                }
             day = verse
             Daily.display(getApplication(), verse, library.byKey.getValue(verse.key).name)
         }
@@ -139,24 +155,23 @@ class ReaderModel(app: Application) : AndroidViewModel(app) {
         start()
     }
 
-    fun start() =
-        viewModelScope.launch {
-            failed = false
-            try {
-                withContext(Dispatchers.IO) {
-                    library.initialize()
-                    ghazals = library.ghazals()
-                }
-                installed.clear()
-                installed.addAll(library.poets.filter(library::installed))
-                val today = java.time.LocalDate.now()
-                day = withContext(Dispatchers.IO) { library.daily(today) }
-                date = today
-                ready = true
-            } catch (e: Exception) {
-                failed = true
+    fun start() = viewModelScope.launch {
+        failed = false
+        try {
+            withContext(Dispatchers.IO) {
+                library.initialize()
+                ghazals = library.ghazals()
             }
+            installed.clear()
+            installed.addAll(library.poets.filter(library::installed))
+            clock = java.time.ZonedDateTime.now()
+            val today = date
+            day = withContext(Dispatchers.IO) { library.daily(today) }
+            ready = true
+        } catch (e: Exception) {
+            failed = true
         }
+    }
 
     var source by mutableStateOf(Source.entries[prefs.getInt("source", 0)])
         private set

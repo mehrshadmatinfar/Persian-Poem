@@ -15,17 +15,9 @@ internal val Festival.hasScene
 @Composable
 internal fun BoxScope.FestivalBackdrop(festival: Festival) {
     val spring = festival == Festival.Nowruz
-    val sky =
-        if (spring) listOf(Color(0xff103f34), Color(0xff176044), Color(0xff317957))
-        else listOf(Color(0xff321625), Color(0xff63211f), Color(0xffaa3815))
     Canvas(Modifier.matchParentSize()) {
-        drawRect(Brush.verticalGradient(sky))
         val w = size.width
         val h = size.height
-        repeat(47) { i ->
-            val point = Offset(w * ((i * 43) % 99) / 100, h * ((i * 17) % 92) / 100)
-            drawCircle(gold.copy(.38f), (if (i % 5 == 0) 1.15.dp else .58.dp).toPx(), point)
-        }
         if (spring) {
             for (edge in listOf(0f, w)) {
                 repeat(6) { i ->

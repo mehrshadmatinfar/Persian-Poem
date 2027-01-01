@@ -106,6 +106,7 @@ class ReaderTest {
         assertEquals(495, m.ghazals.size)
         assertEquals("یک", normal("ي‌ك"))
         assertTrue(m.library.search("hafez", "الا یا ایها الساقی", 10).any { it.id == 2130 })
+        rule.onNodeWithText("شعر پارسی").assertExists()
         capture("home")
         rule.onNodeWithText("کتابخانه").performClick()
         capture("library")
@@ -368,13 +369,174 @@ class ReaderTest {
         val m = readyModel()
         for ((date, name) in listOf("2026-03-21" to "nowruz", "2026-03-17" to "fire")) {
             val localDate = java.time.LocalDate.parse(date)
-            rule.runOnIdle { m.refreshDay(today = localDate) }
+            rule.runOnIdle {
+                m.refreshDay(
+                    now = localDate.atTime(11, 0).atZone(java.time.ZoneId.of("Asia/Tehran"))
+                )
+            }
             val ref = m.library.daily(localDate).ref
             waitForUi(8000) { m.day?.ref == ref }
             capture(name)
         }
-        rule.runOnIdle { m.refreshDay(today = java.time.LocalDate.parse("2026-04-04")) }
+        rule.runOnIdle { m.refreshDay(now = java.time.ZonedDateTime.parse("2026-04-04T12:00Z")) }
         assertEquals(Festival.None, m.festival)
+    }
+
+    @Test
+    fun solarAndLunarArcs() {
+        val midnight = java.time.ZonedDateTime.parse("2026-03-21T00:00+03:30")
+        fun sky(hour: Long) = skyAt(midnight.plusHours(hour))
+        assertTrue(sky(7).daytime && sky(7).x > .8f)
+        assertEquals(.5f, sky(12).x, .001f)
+        assertTrue(sky(17).daytime && sky(17).x < .2f)
+        assertTrue(sky(18).twilight > .95f)
+        assertFalse(sky(20).daytime)
+        assertTrue(sky(20).x > .5f)
+        assertEquals(.5f, sky(0).x, .001f)
+        assertTrue(!sky(5).daytime && sky(5).x < .2f)
+        assertTrue(skyAt(midnight.withMonth(6).withHour(6)).daytime)
+        assertFalse(skyAt(midnight.withMonth(12).withHour(6)).daytime)
+        val newMoon = moonPhase(java.time.Instant.parse("2024-04-08T18:21:00Z"))
+        assertTrue(newMoon < .03f || newMoon > .97f)
+        assertEquals(.5f, moonPhase(java.time.Instant.parse("2024-04-23T23:49:00Z")), .03f)
+
+        val m = readyModel()
+        rule.runOnIdle { m.change(m.settings.copy(gardenMotion = false, accent = 1)) }
+        for ((time, name) in
+            listOf(
+                "2026-03-21T06:00" to "sunrise",
+                "2026-03-21T07:00" to "early",
+                "2026-03-21T16:30" to "late",
+                "2026-03-21T17:43" to "sunset",
+                "2024-04-24T00:00" to "full",
+                "2024-04-12T00:00" to "crescent",
+                "2025-12-21T22:00" to "yalda",
+            )) {
+            val now = java.time.ZonedDateTime.parse(time + "+03:30")
+            rule.runOnIdle { m.refreshDay(now = now) }
+            val ref = m.library.daily(now.toLocalDate()).ref
+            waitForUi(8000) { m.day?.ref == ref }
+            capture(name)
+            assertEquals(1, m.settings.accent)
+        }
+    }
+
+    @Test
+    @Config(qualifiers = "fa-rIR-w320dp-h720dp-xxhdpi")
+    fun singleLinePoetNames() {
+        val m = readyModel()
+        val poets = listOf("attar", "babataher", "fayez").map { m.library.byKey.getValue(it) }
+        runBlocking {
+            for (p in poets) File("../packs/" + p.fileName).inputStream().use {
+                m.library.install(p, it) {}
+            }
+        }
+        rule.runOnIdle {
+            m.installed.addAll(0, poets)
+            poets.forEach { m.toggle("favPoets", it.key) }
+        }
+        fun checkNames() {
+            for (p in poets) {
+                val results = mutableListOf<androidx.compose.ui.text.TextLayoutResult>()
+                rule.onNodeWithText(p.name, useUnmergedTree = true).performSemanticsAction(
+                    androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult
+                ) {
+                    it(results)
+                }
+                assertEquals(p.name, 1, results.single().lineCount)
+                assertFalse(p.name, results.single().isLineEllipsized(0))
+            }
+        }
+        checkNames()
+        capture("names")
+        rule.onNodeWithText("همهٔ شاعران").performClick()
+        checkNames()
+        capture("namesLibrary")
+        rule.runOnIdle { m.root(Tab.Search) }
+        checkNames()
+        capture("namesSearch")
+        val ref = m.library.at(poets[1], 1).ref
+        rule.runOnIdle { m.read(ref) }
+        waitForUi(8000) {
+            rule.onAllNodesWithContentDescription("تصویر شعر").fetchSemanticsNodes().isNotEmpty()
+        }
+        capture("namesReader")
+        rule.runOnIdle { m.root(Tab.Home) }
+        rule.waitForIdle()
+        poets.forEach { m.library.remove(it) }
+    }
+
+    private fun findInSettings(text: String) {
+        rule
+            .onNode(hasScrollToIndexAction() and !hasAnyAncestor(hasScrollToIndexAction()))
+            .performScrollToNode(hasText(text))
+    }
+
+    @Test
+    fun traditionalCommentary() {
+        val m = readyModel()
+        val c = rule.activity
+        val byUrl = m.ghazals.associateBy { it.url }
+        fun ghazal(n: Int) =
+            m.library.poem(byUrl.getValue("/hafez/ghazal/sh$n").ref, traditional = true)!!
+        assertTrue(ghazal(353).summary.startsWith("در کاری که"))
+        assertTrue(ghazal(389).summary.startsWith("حاضرید برای رسیدن"))
+        for (number in listOf(1, 353, 389, 452, 460, 495)) {
+            val p = ghazal(number)
+            val original = m.library.poem(p.ref)!!
+            val provided = number != 452 && number != 460
+            assertEquals(provided, p.traditional)
+            assertEquals(provided, p.summary != original.summary)
+            val parts = mutableListOf<String>()
+            VerseCard(c, falDesign(), p.verses, "حافظ", null, p).positions(0) { l, _, _ ->
+                parts.add(l.text.toString())
+            }
+            assertTrue(parts[parts.lastIndex - 1].contains(p.summaryTitle))
+            assertEquals(p.summary, parts.last())
+        }
+        rule.onNodeWithContentDescription("تنظیمات").performClick()
+        findInSettings("تعبیر سنتی")
+        rule.onNodeWithText("تعبیر سنتی").performClick()
+        rule.runOnIdle { assertTrue(m.settings.traditional) }
+        val snapshot = Backup.decode(Backup.bytes(c, m.library).inputStream())
+        val first = ghazal(1)
+        rule.runOnIdle {
+            m.change(m.settings.copy(traditional = false))
+            Backup.apply(c, snapshot)
+            m.reloadBackup()
+            assertTrue(m.settings.traditional)
+            m.read(first.ref)
+        }
+        waitForUi(8000) {
+            rule.onAllNodesWithContentDescription("تصویر شعر").fetchSemanticsNodes().isNotEmpty()
+        }
+        rule.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(first.summary))
+        rule.onNodeWithText(first.summary).assertIsDisplayed()
+    }
+
+    @Test
+    fun navigationIconsSettle() {
+        val m = readyModel()
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        try {
+            for ((tab, label) in
+                listOf(
+                    Tab.Fortune to "فال حافظ",
+                    Tab.Library to "کتابخانه",
+                    Tab.Search to "جست‌وجو",
+                )) {
+                rule.onNode(hasText(label) and isSelectable()).performClick()
+                rule.mainClock.advanceTimeBy(160)
+                capture("turn$tab")
+                rule.mainClock.advanceTimeBy(340)
+                rule.onNode(hasText(label) and isSelectable()).assertIsSelected()
+                assertEquals(tab, m.page.tab)
+                capture("rest$tab")
+            }
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
     }
 
     @Test
@@ -387,7 +549,8 @@ class ReaderTest {
             m.root(Tab.Home)
         }
         rule.onNodeWithContentDescription("تنظیمات").performClick()
-        rule.onNodeWithText("شاعران بیت روز").performScrollTo().performClick()
+        findInSettings("شاعران بیت روز")
+        rule.onNodeWithText("شاعران بیت روز").performClick()
         rule.onNodeWithText("همه، شامل آثار تازه").assertExists()
         rule.onNodeWithText("حافظ").performClick()
         rule.onNodeWithText("ذخیره").performClick()
@@ -634,38 +797,46 @@ class ReaderTest {
             if (System.getenv("CHECK_ALL_FAL") == "1") m.ghazals.map { m.library.poem(it.ref)!! }
             else listOf(p)
         all.forEachIndexed { i, poem ->
-            val design = falDesign(i % 6)
+            val design = falDesign(i % 7)
             val card = VerseCard(c, design, poem.verses, "حافظ", null, poem)
             assertEquals(1, card.count)
             val parts = mutableListOf<String>()
-            card.positions(0) { layout, _, y ->
-                assertTrue(poem.ref, y >= 0f && y + layout.height <= design.height)
-                parts.add(layout.text.toString())
-            }
-            assertEquals(poem.verses.joinToString("\n"), parts[1])
-            assertEquals(poem.summary, parts.last())
-        }
-        val boxed = falDesign(6)
-        assertEquals(boxed, Design.decode(boxed.json()))
-        for (poem in all) {
-            val card = VerseCard(c, boxed, poem.verses, "حافظ", null, poem)
-            val box = requireNotNull(card.summaryBox)
-            val parts = mutableListOf<String>()
+            val offsets = mutableListOf<Float>()
+            var bottom = 0f
+            val lines = poem.verses.flatMap { it.lines() }
             card.positions(0) { layout, x, y ->
-                if (parts.size < 2) {
-                    assertTrue(poem.ref, y >= 0 && y + layout.height < box.top)
-                } else {
-                    assertTrue(poem.ref, y > box.top && y + layout.height < box.bottom)
-                    assertTrue(poem.ref, x > box.left && x + layout.width < box.right)
+                assertTrue(
+                    "${poem.ref}: ${parts.size} at $y, previous end $bottom",
+                    y + .1f >= bottom,
+                )
+                bottom = y + layout.height
+                assertTrue(poem.ref, bottom <= design.height)
+                val iLine = parts.size - 1
+                if (iLine in lines.indices) {
+                    assertEquals(poem.ref, 1, layout.lineCount)
+                    val left = x + layout.getLineLeft(0)
+                    val right = x + layout.getLineRight(0)
+                    val width = design.width.toFloat()
+                    when {
+                        iLine >= lines.size - 2 -> assertEquals(width, left + right, 1f)
+                        iLine % 2 == 0 -> assertEquals(width * .91f, right, 1f)
+                        else -> assertEquals(width * .09f, left, 1f)
+                    }
+                    offsets.add(y)
                 }
                 parts.add(layout.text.toString())
             }
-            assertEquals(poem.verses.joinToString("\n"), parts[1])
+            assertEquals(lines, parts.drop(1).dropLast(2))
             assertEquals(poem.summary, parts.last())
+            for (iLine in 2 until offsets.size step 2) assertTrue(
+                offsets[iLine] - offsets[iLine - 1] > offsets[iLine - 1] - offsets[iLine - 2]
+            )
         }
-        val boxedSvg = java.io.ByteArrayOutputStream()
-        VerseCard(c, boxed, p.verses, "حافظ", null, p).svg(0, boxedSvg)
-        assertTrue(boxedSvg.toString("UTF-8").contains(SUMMARY_COLOR))
+        val legacy = org.json.JSONObject(falDesign(6).json()).put("boxedSummary", true)
+        val plain = Design.decode(legacy.toString())
+        val plainSvg = java.io.ByteArrayOutputStream()
+        VerseCard(c, plain, p.verses, "حافظ", null, p).svg(0, plainSvg)
+        assertFalse(plainSvg.toString("UTF-8").contains("#8B001B"))
         for ((i, motif) in listOf(4 to Ornament.Pomegranate, 5 to Ornament.Hafez)) {
             val themed = Design.decode(falDesign(i).json())
             assertEquals(motif, themed.ornament)
