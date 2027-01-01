@@ -42,7 +42,7 @@ jobs:
           mkdir -p "$RUNNER_TEMP/robolectric"
           cd "$RUNNER_TEMP/robolectric"
           while read -r digest file; do
-            if echo "$digest  $file" | sha256sum --check --status 2>/dev/null; then continue; fi
+            if [[ -f "$file" ]] && echo "$digest  $file" | sha256sum --check --status; then continue; fi
             version=${file#android-all-instrumented-}
             path="org/robolectric/android-all-instrumented/${version%.jar}/$file"
             curl -fsSL --retry 2 -o "$file" "https://maven-central.storage-download.googleapis.com/maven2/$path" ||

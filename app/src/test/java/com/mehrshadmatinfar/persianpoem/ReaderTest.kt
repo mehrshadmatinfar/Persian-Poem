@@ -518,24 +518,27 @@ class ReaderTest {
     fun navigationIconsSettle() {
         val m = readyModel()
         rule.waitForIdle()
-        rule.mainClock.autoAdvance = false
-        try {
-            for ((tab, label) in
-                listOf(
-                    Tab.Fortune to "فال حافظ",
-                    Tab.Library to "کتابخانه",
-                    Tab.Search to "جست‌وجو",
-                )) {
-                rule.onNode(hasText(label) and isSelectable()).performClick()
+        for ((tab, label) in
+            listOf(
+                Tab.Fortune to "فال حافظ",
+                Tab.Library to "کتابخانه",
+                Tab.Search to "جست‌وجو",
+            )) {
+            val item = rule.onNode(hasText(label) and isSelectable())
+            rule.mainClock.autoAdvance = false
+            try {
+                item.performClick()
                 rule.mainClock.advanceTimeBy(160)
+                // Drain Android's main looper even when screenshot capture is disabled.
+                rule.waitForIdle()
                 capture("turn$tab")
                 rule.mainClock.advanceTimeBy(340)
-                rule.onNode(hasText(label) and isSelectable()).assertIsSelected()
-                assertEquals(tab, m.page.tab)
-                capture("rest$tab")
+            } finally {
+                rule.mainClock.autoAdvance = true
             }
-        } finally {
-            rule.mainClock.autoAdvance = true
+            item.assertIsSelected()
+            assertEquals(tab, m.page.tab)
+            capture("rest$tab")
         }
     }
 
