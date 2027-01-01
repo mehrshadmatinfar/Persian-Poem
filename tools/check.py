@@ -35,6 +35,12 @@ with tempfile.TemporaryDirectory() as folder:
         assert not con.execute("SELECT id FROM poems WHERE trim(body)='' OR title IS NULL OR first IS NULL OR url NOT LIKE ?",('/'+p['key']+'/%',)).fetchone()
         if p['key']=='hafez':
             assert con.execute("SELECT count(*) FROM poems WHERE url LIKE '/hafez/ghazal/sh%' AND length(summary)>0").fetchone()[0] == 495
+            readings = json.loads((assets/'hafez-faal.json').read_text(encoding='utf8'))
+            urls = {row[0] for row in con.execute("SELECT url FROM poems WHERE url LIKE '/hafez/ghazal/sh%'")}
+            assert set(readings) == urls - {'/hafez/ghazal/sh452', '/hafez/ghazal/sh460'}
+            assert all(text.strip() and 'تعبیری ثبت نشده' not in text for text in readings.values())
+            if apk:
+                assert json.loads(apk.read('assets/hafez-faal.json')) == readings
         con.close()
         print(name,count,longest)
 print('All volumes OK')
