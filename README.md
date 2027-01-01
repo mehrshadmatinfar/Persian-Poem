@@ -1,3 +1,7 @@
+<p align="center"><a href="#farsi">فارسی</a> · <a href="#english">English</a></p>
+
+<a name="farsi"></a>
+
 <div dir="rtl">
 
 # شعر پارسی
@@ -77,5 +81,93 @@
 ## کتابخانهٔ شخصی
 
 برنامه محل توقف مطالعه را به خاطر می‌سپارد. امکان ثبت یادداشت برای هر بیت، نشان‌گذاری، مرور تاریخچه و نگهداری فهرست شاعران و اشعار محبوب فراهم است. از یادداشت‌ها، نشان‌ها، سابقهٔ مطالعه، تنظیمات، قالب‌های شخصی و فهرست مجموعه‌ها نیز می‌توان نسخهٔ پشتیبان تهیه و آن را بازیابی کرد.
+
+</div>
+
+---
+
+<a name="english"></a>
+
+<p align="center"><a href="#farsi">فارسی</a> · <a href="#english">English</a></p>
+
+<div dir="ltr">
+
+# Persian Poem
+
+**Persian Poem** is an Android library for reading, listening to, and searching Persian poetry. Selected works by Hafez, Saadi, Rumi, Ferdowsi, and Khayyam are available offline from the first launch.
+
+<p align="center">
+  <img src="docs/home.png" alt="Home screen with the daily verse and poets" width="31%">
+  <img src="docs/library.png" alt="Library with poet search and century filters" width="31%">
+  <img src="docs/dark.png" alt="A ghazal with a note in dark mode" width="31%">
+</p>
+
+## Library and reading
+
+- **Poets and collections** — Browse biographies and works, download additional collections from Ganjoor or the app’s repository, and import Ganjoor-compatible files.
+- **Poetry search** — Search one poet’s works or the entire offline library. Search ignores differences in spacing, half-spaces, and diacritics. The reader highlights matching couplets in context.
+- **Audio reading** — Listen to a single couplet or a complete poem using an offline Persian voice installed in Android’s text-to-speech engine. Playback can be stopped at any time.
+- **Typography** — Choose Naskh, Nastaliq, or Vazirmatn, adjust text size and spacing between couplets, show verse numbers, or display the two halves of each couplet side by side.
+
+## Verse of the day
+
+The sky above the daily verse changes with local time and the seasons. The sun rises on the right and sets on the left, turning the western horizon red. At night, the moon reflects the current phase of the lunar cycle. The app displays the sky without requesting access to the device’s location.
+
+<p align="center">
+  <img src="docs/sunset.png" alt="Sunset during Nowruz" width="31%">
+  <img src="docs/crescent.png" alt="Crescent moon above the daily verse" width="31%">
+  <img src="docs/full.png" alt="Full moon at midnight" width="31%">
+</p>
+
+### Poet selection and reminders
+
+The daily verse can draw from all poets in the library or a personal selection. Three methods determine which poet appears each day.
+
+- **Rotation** — Each selected poet takes a turn.
+- **Equal chance** — Each poet has the same chance of appearing, regardless of collection size.
+- **By number of works** — Each poet’s chance is proportional to the number of their works stored on the device.
+
+The daily verse appears on the app’s home screen, in an Android widget, and in a daily notification. Separate reminders can deliver random poems at several times throughout the day.
+
+<p align="center">
+  <img src="docs/widget.png" alt="Android widget with a random verse button" width="62%">
+</p>
+
+## Fal-e Hafez
+
+Press and hold the Divan, then release it to draw one of Hafez’s 495 ghazals. The complete poem and its interpretation are available offline. A history of past readings makes it easy to revisit them.
+
+Under **Hafez commentary** in Settings, choose between **Ganjoor’s literary commentary** and **traditional interpretations from Mahmoud Eskandari’s Hafez Faal collection**. Ganjoor covers all 495 ghazals. The traditional collection covers 493, so the app displays Ganjoor’s commentary for ghazals 452 and 460.
+
+### Designing and sharing cards
+
+On a Hafez card, the first half of each couplet appears on the right and the second slightly lower on the left. Wider spacing separates the couplets. Both lines of the final couplet are centered above the selected interpretation.
+
+<p align="center">
+  <img src="docs/card-hafez.png" alt="First ghazal in Naskh with Ganjoor commentary" width="46%">
+  <img src="docs/card-traditional.png" alt="The same ghazal in Nastaliq with a traditional interpretation" width="46%">
+</p>
+
+The card editor supports a single couplet, a selection of couplets, or an entire poem. Readers can customize the typeface, colors, background, and signature, then share the poem as plain text or export it as PNG, JPEG, SVG, or PDF.
+
+## Appearance and celebrations
+
+The interface is available in Persian and English. Readers can choose an accent color and switch between light, dark, black, and sepia modes. App animations include a turning page, twinkling stars, and a rotating search icon. Animations can be disabled globally, with a separate control for the daily sky and swaying cypresses.
+
+Seasonal illustrations appear on the home and Hafez screens while preserving the chosen accent color.
+
+- **Nowruz** — Sprouts and a Haft-Sin table from 1 through 13 Farvardin.
+- **Yalda** — Pomegranates during the last week of Azar.
+- **Chaharshanbe Suri** — Bonfires on the last Wednesday of Esfand and the preceding Tuesday.
+
+<p align="center">
+  <img src="docs/nowruz.png" alt="Nowruz sprouts and Haft-Sin table" width="31%">
+  <img src="docs/yalda.png" alt="Yalda pomegranates at night" width="31%">
+  <img src="docs/fire.png" alt="Chaharshanbe Suri bonfires" width="31%">
+</p>
+
+## Personal library
+
+The app remembers where each reading session ended. Readers can annotate and bookmark individual couplets, revisit their reading history, and save favorite poets and poems. Backups preserve notes, bookmarks, history, settings, custom card templates, and the list of collections for later restoration.
 
 </div>
