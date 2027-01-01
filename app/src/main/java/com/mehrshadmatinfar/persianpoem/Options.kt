@@ -93,7 +93,10 @@ fun ReaderModel.Options() {
                 }
                 if (s.motion)
                     Toggle(
-                        tr("حرکت آسمان و سروهای بیت روز", "Animate the daily sky and cypresses"),
+                        tr(
+                            "حرکت آسمان و سروها در خانه و فال",
+                            "Animate the sky and trees on Home and Hafez",
+                        ),
                         s.gardenMotion,
                     ) {
                         change(s.copy(gardenMotion = it))
@@ -113,26 +116,7 @@ fun ReaderModel.Options() {
             Column(
                 Modifier.fillMaxWidth().clip(soft).background(cs.surfaceContainer).padding(16.dp)
             ) {
-                ChoiceRow(
-                    listOf(tr("تفسیر گنجور", "Ganjoor"), tr("تعبیر سنتی", "Traditional")),
-                    if (s.traditional) 1 else 0,
-                ) {
-                    change(s.copy(traditional = it == 1))
-                }
-                Label(
-                    if (s.traditional)
-                        tr(
-                            "تعبیرهای پایگاه فال حافظِ محمود اسکندری برای ۴۹۳ غزل در دسترس است. برای غزل‌های ۴۵۲ و ۴۶۰ تفسیر گنجور نمایش داده می‌شود.",
-                            "Mahmoud Eskandari’s Hafez Faal covers 493 ghazals. Ghazals 452 and 460 use Ganjoor.",
-                        )
-                    else
-                        tr(
-                            "خلاصهٔ ادبی گنجور برای هر ۴۹۵ غزل در دسترس است.",
-                            "Literary summaries from Ganjoor cover all 495 ghazals.",
-                        ),
-                    13,
-                    cs.onSurfaceVariant,
-                )
+                CommentaryChoices()
             }
         }
         item { Section(tr("بیت روز و ویجت", "Daily verse & widget")) }
@@ -280,4 +264,44 @@ fun ReaderModel.Credits() {
             },
             confirmButton = { TextButton({ license = "" }) { Label(tr("بستن", "Close")) } },
         )
+}
+
+@Composable
+internal fun ReaderModel.CommentaryChoices() {
+    ChoiceRow(
+        listOf(tr("تفسیر گنجور", "Ganjoor"), tr("تعبیر سنتی", "Traditional")),
+        if (settings.traditional) 1 else 0,
+    ) {
+        change(settings.copy(traditional = it == 1))
+    }
+    Label(
+        if (settings.traditional)
+            tr(
+                "تعبیرهای پایگاه فال حافظِ محمود اسکندری برای ۴۹۳ غزل در دسترس است. برای غزل‌های ۴۵۲ و ۴۶۰ تفسیر گنجور نمایش داده می‌شود.",
+                "Mahmoud Eskandari’s Hafez Faal covers 493 ghazals. Ghazals 452 and 460 use Ganjoor.",
+            )
+        else
+            tr(
+                "خلاصهٔ ادبی گنجور برای هر ۴۹۵ غزل در دسترس است.",
+                "Literary summaries from Ganjoor cover all 495 ghazals.",
+            ),
+        13,
+        cs.onSurfaceVariant,
+    )
+}
+
+@Composable
+internal fun ReaderModel.CommentaryDialog(onClose: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onClose,
+        title = { Label(tr("تفسیر فال حافظ", "Hafez commentary"), 19, bold = true) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState())) {
+                CommentaryChoices()
+            }
+        },
+        confirmButton = {
+            TextButton(onClose) { Label(tr("بستن", "Close"), color = cs.primary) }
+        },
+    )
 }

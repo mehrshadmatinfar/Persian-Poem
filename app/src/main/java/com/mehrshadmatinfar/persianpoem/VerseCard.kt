@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.*
 import android.net.Uri
 import android.text.*
+import androidx.core.graphics.withTranslation
 import kotlin.math.*
 import org.json.JSONObject
 
@@ -41,6 +42,12 @@ enum class Ornament(val path: String) {
     val outline by lazy { androidx.core.graphics.PathParser.createPathFromPathData(path) }
 }
 
+enum class Paper(val artwork: Int, val accent: Int, val opacity: Int) {
+    Anar(R.drawable.paper_anar, 0xff843947.toInt(), 195),
+    Garden(R.drawable.paper_garden, 0xff704a28.toInt(), 240),
+    Mosaic(R.drawable.paper_mosaic, 0xff315f63.toInt(), 160),
+}
+
 data class Design(
     val width: Int = 1080,
     val height: Int = 1080,
@@ -67,6 +74,7 @@ data class Design(
     val document: Int = 0,
     val fortune: Boolean = false,
     val ornament: Ornament = Ornament.None,
+    val paper: Paper? = null,
 ) {
     fun json() =
         JSONObject()
@@ -96,6 +104,7 @@ data class Design(
                 put("document", document)
                 put("fortune", fortune)
                 put("ornament", ornament.name)
+                put("paper", paper?.name)
             }
             .toString()
 
@@ -128,6 +137,7 @@ data class Design(
                     optInt("document", 0).coerceIn(0, 2),
                     optBoolean("fortune", false),
                     Ornament.entries.find { it.name == optString("ornament") } ?: Ornament.None,
+                    Paper.entries.find { it.name == optString("paper") },
                 )
             }
     }
@@ -224,6 +234,10 @@ class VerseCard(
     private fun fortuneBlocks(p: Poem): List<Block> = buildList {
         val title = layout("فال حافظ  ·  " + p.title, u * .035f, true)
         val header = layout("◆   ${p.summaryTitle}   ◆", u * .028f, true)
+        d.paper?.let {
+            title.paint.color = it.accent
+            header.paint.color = it.accent
+        }
         val summary = fitted(p.summary, u * .033f * d.scale, room * .265f, lineWidth, true)
         val summaryTop = inset + room - summary.height
         val headerTop = summaryTop - u * .012f - header.height
@@ -238,8 +252,12 @@ class VerseCard(
         val units = lines.size + (lines.size - 1) * (d.spacing - 1) + couplets.lastIndex * between
         val sample = layout(lines.first(), u * .05f).paint
         val longest = lines.maxOf { sample.measureText(it) }
+        val widthFraction = if (d.paper == null) .66f else .88f
         val maxSize =
-            min(u * .055f * d.scale, sample.textSize * lineWidth * .66f / longest.coerceAtLeast(1f))
+            min(
+                u * .055f * d.scale,
+                sample.textSize * lineWidth * widthFraction / longest.coerceAtLeast(1f),
+            )
         val size =
             fitted(lines.first(), maxSize, available / units, lineWidth, false).paint.textSize
         val blocks = couplets.map { pair -> pair.map { layout(it, size) } }
@@ -255,7 +273,7 @@ class VerseCard(
                 val right = line.getLineRight(0)
                 val x =
                     when {
-                        verse == blocks.lastIndex -> (w - left - right) / 2
+                        d.paper != null || verse == blocks.lastIndex -> (w - left - right) / 2
                         part == 0 -> w - inset - right
                         else -> inset - left
                     }
@@ -328,10 +346,53 @@ class VerseCard(
         }
     }
 
-    private fun drawBackground(cv: Canvas) {
+    private val paperImage by lazy {
+        d.paper?.let { BitmapFactory.decodeResource(c.resources, it.artwork) }
+    }
+
+    private fun drawPaper(cv: Canvas, paper: Paper, background: Int) {
+        val brush = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+        cv.drawColor(background)
+        brush.alpha = paper.opacity
+        // Lift the colonnade above the interpretation on portrait cards.
+        val top = if (paper == Paper.Garden && fortune != null && h > w) -h * .24f else 0f
+        cv.drawBitmap(requireNotNull(paperImage), null, RectF(0f, top, w, h), brush)
+        val blocks = fortune ?: return
+        val header = blocks[blocks.lastIndex - 1]
+        val summary = blocks.last()
+        val centerY = header.y + header.layout.height * .5f
+        val halfHeading = header.layout.getLineWidth(0) * .5f + u * .024f
+        brush.color = 0xe8fffcf4.toInt()
+        val edge = inset * .57f
+        val radius = u * .027f
+        cv.drawRoundRect(
+            edge,
+            centerY,
+            w - edge,
+            summary.y + summary.layout.height + u * .028f,
+            radius,
+            radius,
+            brush,
+        )
+        brush.color = paper.accent
+        brush.strokeWidth = u * .0014f
+        brush.alpha = 116
+        cv.drawLine(edge + radius, centerY, w / 2 - halfHeading, centerY, brush)
+        cv.drawLine(w / 2 + halfHeading, centerY, w - edge - radius, centerY, brush)
+        cv.withTranslation(w / 2, u * .056f) {
+            scale(u * .00057f, u * .00057f)
+            brush.alpha = 230
+            brush.style = Paint.Style.STROKE
+            brush.strokeWidth = 3.8f
+            drawPath(Ornament.Hafez.outline, brush)
+        }
+    }
+
+    internal fun drawBackground(cv: Canvas) {
         val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
         val start = Color.parseColor(d.bg)
-        if (d.mode == 2 && image != null) {
+        if (d.paper != null) drawPaper(cv, d.paper, start)
+        else if (d.mode == 2 && image != null) {
             val scale = max(w / image.width, h / image.height)
             val x = (w - image.width * scale) / 2
             val y = (h - image.height * scale) / 2

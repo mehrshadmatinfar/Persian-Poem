@@ -79,8 +79,6 @@ internal fun ObserveCivilDate(model: ReaderModel) {
     }
 }
 
-internal val gardenCover = listOf(Color(0xff4d1a29), Color(0xff89384b), Color(0xff612337))
-
 @Composable
 internal fun BoxScope.PomegranateBackdrop() {
     Canvas(Modifier.matchParentSize()) {

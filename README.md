@@ -49,22 +49,36 @@
 
 با نگه‌داشتن و رهاکردن دیوان، یکی از ۴۹۵ غزل حافظ انتخاب می‌شود. متن کامل غزل و تفسیر آن به‌صورت آفلاین در دسترس است و سابقهٔ فال‌ها برای مرور دوباره نگهداری می‌شود.
 
-در بخش **تفسیر فال حافظ** در تنظیمات می‌توان میان **تفسیر ادبی گنجور** و **تعبیر سنتی پایگاه فال حافظِ محمود اسکندری** انتخاب کرد. تفسیر گنجور برای هر ۴۹۵ غزل و تعبیر سنتی برای ۴۹۳ غزل موجود است. برای غزل‌های ۴۵۲ و ۴۶۰، برنامه تفسیر گنجور را نمایش می‌دهد.
+در باغ حافظیه، سروها با نسیم حرکت می‌کنند و جایگاه خورشید و ماه با آسمان بیت روز هماهنگ است. شب‌ها گاه شهابی از آسمان هر دو صفحه می‌گذرد.
+
+<p align="center">
+  <img src="docs/fortune.png" alt="دیوان حافظ در باغ حافظیه زیر آسمان شب" width="42%">
+</p>
+
+منبع تفسیر را می‌توان از بخش **مشخصات و منبع** در پایان غزل، دکمهٔ اطلاعات در صفحهٔ فال یا تنظیمات برنامه تغییر داد. انتخاب میان **تفسیر ادبی گنجور** و **تعبیر سنتی پایگاه فال حافظِ محمود اسکندری** برای فال‌های بعدی و تصویر اشتراک‌گذاری ذخیره می‌شود. تفسیر گنجور برای هر ۴۹۵ غزل و تعبیر سنتی برای ۴۹۳ غزل موجود است. برای غزل‌های ۴۵۲ و ۴۶۰، برنامه تفسیر گنجور را نمایش می‌دهد.
 
 ### طراحی و اشتراک‌گذاری
 
-در تصویر فال، مصراع نخست هر بیت در سمت راست و مصراع دوم کمی پایین‌تر در سمت چپ قرار می‌گیرد. فاصلهٔ میان بیت‌ها بیشتر از فاصلهٔ مصراع‌هاست. هر دو مصراع بیت پایانی وسط‌چین‌اند و تفسیر انتخابی در پایین تصویر می‌آید.
+در هفت قالب فال، مصراع نخست هر بیت در سمت راست و مصراع دوم کمی پایین‌تر در سمت چپ قرار می‌گیرد. فاصلهٔ میان بیت‌ها بیشتر از فاصلهٔ مصراع‌هاست. هر دو مصراع بیت پایانی وسط‌چین‌اند و تفسیر انتخابی در پایین تصویر می‌آید.
 
 <p align="center">
   <img src="docs/card-hafez.png" alt="غزل نخست حافظ با قلم نسخ و تفسیر ادبی گنجور" width="46%">
   <img src="docs/card-traditional.png" alt="همان غزل با قلم نستعلیق و تعبیر سنتی فال" width="46%">
 </p>
 
+در سه طرح **انار آبرنگی**، **باغ حافظیه** و **کاشی‌کاری**، همهٔ مصراع‌ها وسط‌چین‌اند و تفسیر در پایین صفحه روی زمینه‌ای روشن قرار می‌گیرد.
+
+<p align="center">
+  <img src="docs/card-anar.webp" alt="غزل نخست با نقش انار آبرنگی" width="31%">
+  <img src="docs/card-garden.webp" alt="غزل نخست با نمای باغ حافظیه" width="31%">
+  <img src="docs/card-mosaic.webp" alt="غزل نخست با نقش کاشی‌کاری آرامگاه حافظ" width="31%">
+</p>
+
 ویرایشگر تصویر امکان طراحی کارت برای یک بیت، چند بیت یا تمام شعر را با قلم، رنگ، پس‌زمینه و امضای دلخواه فراهم می‌کند. شعرها را می‌توان به‌صورت متن یا در قالب‌های PNG، JPEG، SVG و PDF به اشتراک گذاشت.
 
 ## ظاهر برنامه و مناسبت‌ها
 
-رابط برنامه به فارسی و انگلیسی در دسترس است. کاربران می‌توانند رنگ برنامه و حالت روشن، تاریک، مشکی یا کاغذی را انتخاب کنند. پویانمایی‌های برنامه، از جمله ورق‌خوردن کتاب، درخشش ستاره‌های فال و چرخش ذره‌بین جست‌وجو، قابل غیرفعال‌سازی‌اند. حرکت آسمان و سروهای بیت روز نیز تنظیم جداگانه دارد.
+رابط برنامه به فارسی و انگلیسی در دسترس است. کاربران می‌توانند رنگ برنامه و حالت روشن، تاریک، مشکی یا کاغذی را انتخاب کنند. در صفحهٔ خانه، پویانمایی دکمه‌های «فال حافظ» و «شعر تصادفی» تا زمانی که انگشت روی دکمه باشد ادامه دارد. با رهاکردن دکمه، صفحهٔ مربوط باز می‌شود. می‌توان همهٔ پویانمایی‌ها یا فقط حرکت آسمان و سروها را در صفحه‌های خانه و فال غیرفعال کرد.
 
 در مناسبت‌ها، رنگ انتخابی کاربر حفظ می‌شود و نقش‌های تازه‌ای به صفحه‌های خانه و فال حافظ افزوده می‌شوند.
 
@@ -137,22 +151,36 @@ The daily verse appears on the app’s home screen, in an Android widget, and in
 
 Press and hold the Divan, then release it to draw one of Hafez’s 495 ghazals. The complete poem and its interpretation are available offline. A history of past readings makes it easy to revisit them.
 
-Under **Hafez commentary** in Settings, choose between **Ganjoor’s literary commentary** and **traditional interpretations from Mahmoud Eskandari’s Hafez Faal collection**. Ganjoor covers all 495 ghazals. The traditional collection covers 493, so the app displays Ganjoor’s commentary for ghazals 452 and 460.
+Cypresses sway in the garden of Hafez’s tomb. The sun and moon follow the same path as on the home screen. At night, an occasional shooting star crosses the sky on both screens.
+
+<p align="center">
+  <img src="docs/fortune.png" alt="The Divan in the garden of Hafez’s tomb at night" width="42%">
+</p>
+
+Choose **Ganjoor’s literary commentary** or **traditional interpretations from Mahmoud Eskandari’s Hafez Faal collection** under **Source details** at the end of a ghazal, via the information button on the Hafez screen, or in Settings. The choice carries over to future readings and shared cards. Ganjoor covers all 495 ghazals. The traditional collection covers 493, so the app displays Ganjoor’s commentary for ghazals 452 and 460.
 
 ### Designing and sharing cards
 
-On a Hafez card, the first half of each couplet appears on the right and the second slightly lower on the left. Wider spacing separates the couplets. Both lines of the final couplet are centered above the selected interpretation.
+In seven card designs, the first half of each couplet appears on the right and the second slightly lower on the left. Wider spacing separates the couplets. Both lines of the final couplet are centered above the selected interpretation.
 
 <p align="center">
   <img src="docs/card-hafez.png" alt="First ghazal in Naskh with Ganjoor commentary" width="46%">
   <img src="docs/card-traditional.png" alt="The same ghazal in Nastaliq with a traditional interpretation" width="46%">
 </p>
 
+Three illustrated designs center every line above the selected interpretation. The backgrounds feature watercolor pomegranates, the garden of Hafez’s tomb, and the tilework of its dome.
+
+<p align="center">
+  <img src="docs/card-anar.webp" alt="The first ghazal framed by watercolor pomegranates" width="31%">
+  <img src="docs/card-garden.webp" alt="The first ghazal in the garden of Hafez’s tomb" width="31%">
+  <img src="docs/card-mosaic.webp" alt="The first ghazal with Persian tilework" width="31%">
+</p>
+
 The card editor supports a single couplet, a selection of couplets, or an entire poem. Readers can customize the typeface, colors, background, and signature, then share the poem as plain text or export it as PNG, JPEG, SVG, or PDF.
 
 ## Appearance and celebrations
 
-The interface is available in Persian and English. Readers can choose an accent color and switch between light, dark, black, and sepia modes. App animations include a turning page, twinkling stars, and a rotating search icon. Animations can be disabled globally, with a separate control for the daily sky and swaying cypresses.
+The interface is available in Persian and English. Readers can choose an accent color and switch between light, dark, black, and sepia modes. On the home screen, the Hafez and Random poem icons animate while pressed. Releasing the button opens the corresponding screen. Readers can disable all animations or just the sky and swaying cypresses on the home and Hafez screens.
 
 Seasonal illustrations appear on the home and Hafez screens while preserving the chosen accent color.
 

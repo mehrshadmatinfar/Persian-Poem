@@ -33,9 +33,10 @@ import androidx.lifecycle.ViewModelProvider
 import kotlinx.coroutines.*
 
 class MainActivity : ComponentActivity() {
-    val model by viewModels<ReaderModel> {
-        ViewModelProvider.AndroidViewModelFactory(application)
-    }
+    val model by
+        viewModels<ReaderModel> {
+            ViewModelProvider.AndroidViewModelFactory(application)
+        }
 
     private var requested by mutableStateOf<String?>(null)
 
@@ -112,8 +113,9 @@ class MainActivity : ComponentActivity() {
                 }
             SideEffect {
                 WindowCompat.getInsetsController(window, window.decorView).apply {
-                    isAppearanceLightNavigationBars = !dark
-                    isAppearanceLightStatusBars = !dark
+                    val lightBars = !dark && model.page.tab != Tab.Fortune
+                    isAppearanceLightNavigationBars = lightBars
+                    isAppearanceLightStatusBars = lightBars
                 }
                 window.decorView.keepScreenOn = s.keep && model.page.tab == Tab.Reader
             }
@@ -270,8 +272,8 @@ fun ReaderModel.AppHeader(page: Page, t: String, back: Boolean) {
         else Spacer(Modifier.width(8.dp))
         Label(t, if (back) 18 else 23, bold = true, mod = Modifier.weight(1f), lines = 1)
         when (page.tab) {
-            Tab.Home ->
-                Action(Icons.Outlined.Settings, tr("تنظیمات", "Settings")) { open(Tab.Settings) }
+            Tab.Home,
+            Tab.Saved -> SettingsGear()
             Tab.Library ->
                 Action(Icons.Outlined.Download, tr("دریافت آثار", "Downloads")) {
                     open(Tab.Downloads)
@@ -283,8 +285,6 @@ fun ReaderModel.AppHeader(page: Page, t: String, back: Boolean) {
                     query = ""
                     open(Tab.Search)
                 }
-            Tab.Saved ->
-                Action(Icons.Outlined.Settings, tr("تنظیمات", "Settings")) { open(Tab.Settings) }
             else -> Unit
         }
     }
@@ -325,20 +325,33 @@ fun App(m: ReaderModel) =
                 else -> names[tabs.indexOf(p.tab)]
             }
         val holder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+        val atDivan = ready && p.tab == Tab.Fortune
+        val bar = if (atDivan) Color(0xff15263b) else cs.surfaceContainer
         Scaffold(
+            containerColor = if (atDivan) nightBlue else cs.background,
             bottomBar = {
                 if (rootPage && ready) {
-                    NavigationBar(containerColor = cs.surfaceContainer, tonalElevation = 0.dp) {
+                    NavigationBar(containerColor = bar, tonalElevation = 0.dp) {
                         tabs.forEachIndexed { i, t ->
                             NavigationBarItem(
                                 p.tab == t,
                                 { if (p.tab != t) root(t) },
                                 icon = { TabIcon(t, icons[i], p.tab == t, settings.motion) },
+                                colors =
+                                    if (atDivan)
+                                        NavigationBarItemDefaults.colors(
+                                            selectedIconColor = Color.White,
+                                            unselectedIconColor = Color(0xffc4d2e7),
+                                            indicatorColor = Color(0xff3d5577),
+                                        )
+                                    else NavigationBarItemDefaults.colors(),
                                 label = {
                                     Label(
                                         names[i],
                                         11,
-                                        if (t == p.tab) cs.primary else cs.onSurfaceVariant,
+                                        if (atDivan) {
+                                            if (t == p.tab) Color.White else Color(0xffc4d2e7)
+                                        } else if (t == p.tab) cs.primary else cs.onSurfaceVariant,
                                         t == p.tab,
                                         lines = 1,
                                     )
@@ -347,7 +360,7 @@ fun App(m: ReaderModel) =
                         }
                     }
                 }
-            }
+            },
         ) { pad ->
             Box(
                 Modifier.fillMaxSize().padding(pad).imePadding(),
@@ -412,7 +425,8 @@ fun App(m: ReaderModel) =
                                 if (route.tab == Tab.Reader) {
                                     Read(route)
                                 } else {
-                                    AppHeader(route, title(route), depth > 1)
+                                    if (route.tab != Tab.Fortune)
+                                        AppHeader(route, title(route), depth > 1)
                                     val id = "${route.tab}|${route.key}|${route.label}"
                                     holder.SaveableStateProvider(id) {
                                         when (route.tab) {

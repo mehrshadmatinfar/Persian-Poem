@@ -2,8 +2,10 @@ package com.mehrshadmatinfar.persianpoem
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.text.TextUtils
 import android.util.Base64
+import androidx.core.graphics.createBitmap
 import java.io.*
 import kotlin.math.*
 
@@ -124,19 +126,27 @@ object Svg {
                 """<filter id="shade"><feDropShadow dx="0" dy="${u*.003}" stdDeviation="${u*.004}" flood-opacity="0.6"/></filter>"""
             )
         emit("</defs>")
-        if (d.mode == 2 && image != null) {
+        if (d.paper != null || (d.mode == 2 && image != null)) {
             val bytes = ByteArrayOutputStream()
-            image.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+            if (d.paper != null) {
+                val layer = createBitmap(w, h)
+                try {
+                    card.drawBackground(Canvas(layer))
+                    layer.compress(Bitmap.CompressFormat.PNG, 100, bytes)
+                } finally {
+                    layer.recycle()
+                }
+            } else requireNotNull(image).compress(Bitmap.CompressFormat.PNG, 100, bytes)
             emit(
                 """<image width="$w" height="$h" preserveAspectRatio="xMidYMid slice" xlink:href="data:image/png;base64,${Base64.encodeToString(bytes.toByteArray(),Base64.NO_WRAP)}"/>"""
             )
         }
         val background = if (d.mode == 1) "url(#wash)" else d.bg
-        if (d.mode != 3)
+        if (d.mode != 3 && d.paper == null)
             emit(
                 """<rect width="$w" height="$h" fill="$background" opacity="${if(d.mode==2)d.tint else 1}"/>"""
             )
-        if (d.frame) {
+        if (d.frame && d.paper == null) {
             val e = u * .038
             val r = u * .012
             emit(
@@ -160,6 +170,7 @@ object Svg {
         val body = c.resources.getFont(fonts[d.font])
         card.positions(index) { layout, dx, dy ->
             val i = if (layout.paint.typeface == body) d.font else 1
+            val fill = "#%06X".format(layout.paint.color and 0xffffff)
             for (line in 0 until layout.lineCount) {
                 val text =
                     layout.text
@@ -170,7 +181,7 @@ object Svg {
                 val left = dx + (layout.getLineLeft(line) + layout.getLineRight(line)) / 2
                 val baseline = dy + layout.getLineBaseline(line)
                 emit(
-                    """<text x="$left" y="$baseline" font-family="Poem$i, serif" font-size="${layout.paint.textSize}" font-weight="${if(layout.paint.isFakeBoldText)700 else 400}">${xml(text)}</text>"""
+                    """<text fill="$fill" x="$left" y="$baseline" font-family="Poem$i, serif" font-size="${layout.paint.textSize}" font-weight="${if(layout.paint.isFakeBoldText)700 else 400}">${xml(text)}</text>"""
                 )
             }
         }
