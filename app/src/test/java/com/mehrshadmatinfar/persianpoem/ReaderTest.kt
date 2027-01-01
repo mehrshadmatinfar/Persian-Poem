@@ -796,8 +796,8 @@ class ReaderTest {
         val all =
             if (System.getenv("CHECK_ALL_FAL") == "1") m.ghazals.map { m.library.poem(it.ref)!! }
             else listOf(p)
-        all.forEachIndexed { i, poem ->
-            val design = falDesign(i % 7)
+        for (font in 0..2) all.forEachIndexed { i, poem ->
+            val design = falDesign(i % 7).copy(font = font)
             val card = VerseCard(c, design, poem.verses, "حافظ", null, poem)
             assertEquals(1, card.count)
             val parts = mutableListOf<String>()

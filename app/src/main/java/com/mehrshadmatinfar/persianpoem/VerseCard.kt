@@ -153,6 +153,9 @@ class VerseCard(
     private val image: Bitmap?,
     private val ghazal: Poem? = null,
 ) {
+    // A Nastaliq line already has generous ascenders and descenders. Repeating the
+    // font's outer padding on every isolated hemistich leaves little room for ink.
+    private val nastaliqFortune = d.font == 2 && d.fortune && ghazal != null
     private val w = d.width.toFloat()
     private val h = d.height.toFloat()
     private val u = min(w, h)
@@ -194,7 +197,7 @@ class VerseCard(
                 else Layout.Alignment.ALIGN_OPPOSITE
             )
             .setTextDirection(TextDirectionHeuristics.RTL)
-            .setIncludePad(true)
+            .setIncludePad(footer || !nastaliqFortune)
             .setLineSpacing(0f, if (footer) 1f else d.spacing)
             .build()
     }
@@ -231,7 +234,7 @@ class VerseCard(
         val margin = min(u * .025f, room * .025f)
         val top = inset + title.height + margin
         val available = headerTop - margin - top
-        val between = .35f + d.gap
+        val between = (if (nastaliqFortune) .16f else .35f) + d.gap
         val units = lines.size + (lines.size - 1) * (d.spacing - 1) + couplets.lastIndex * between
         val sample = layout(lines.first(), u * .05f).paint
         val longest = lines.maxOf { sample.measureText(it) }
