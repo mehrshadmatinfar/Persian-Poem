@@ -30,9 +30,29 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
       - name: Install Android 17 SDK
         run: sdkmanager 'platforms;android-37.0' 'build-tools;36.0.0'
+      - name: Cache Robolectric Android runtimes
+        uses: actions/cache@v5
+        with:
+          path: ${{ runner.temp }}/robolectric
+          key: robolectric-${{ hashFiles('tools/robolectric.sha256') }}
+      - name: Fetch and verify Android runtimes
+        shell: bash
+        run: |
+          checksums="$GITHUB_WORKSPACE/tools/robolectric.sha256"
+          mkdir -p "$RUNNER_TEMP/robolectric"
+          cd "$RUNNER_TEMP/robolectric"
+          while read -r digest file; do
+            if echo "$digest  $file" | sha256sum --check --status 2>/dev/null; then continue; fi
+            version=${file#android-all-instrumented-}
+            path="org/robolectric/android-all-instrumented/${version%.jar}/$file"
+            curl -fsSL --retry 2 -o "$file" "https://maven-central.storage-download.googleapis.com/maven2/$path" ||
+              curl -fsSL --retry 2 -o "$file" "https://repo.maven.apache.org/maven2/$path"
+          done < "$checksums"
+          sha256sum --check "$checksums"
       - name: Check reader and fortune cards
         env:
           CHECK_ALL_FAL: '1'
+          ROBO_JARS: ${{ runner.temp }}/robolectric
         run: ./gradlew -PskipMyket testDebugUnitTest lintRelease
       - name: Build and verify packaged collections
         run: |
