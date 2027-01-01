@@ -84,7 +84,7 @@ internal fun TabIcon(tab: Tab, icon: ImageVector, selected: Boolean, motion: Boo
     )
 }
 
-private fun DrawScope.sparkle(at: Offset, r: Float, color: Color) {
+internal fun DrawScope.sparkle(at: Offset, r: Float, color: Color) {
     val star =
         Path().apply {
             moveTo(at.x, at.y - r)

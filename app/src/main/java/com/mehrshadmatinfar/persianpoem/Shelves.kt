@@ -28,23 +28,11 @@ import kotlinx.coroutines.*
 
 // A miniature landscape drawn at screen resolution.
 @Composable
-fun BoxScope.Garden(daily: Boolean = false) {
+private fun BoxScope.Garden() {
     val model = LocalReader.current
     val festival = model.festival
     val settings = model.settings
-    val moving = daily && settings.motion && settings.gardenMotion
-    val sky =
-        if (daily) {
-            val time = model.clock
-            val current = remember(time) { skyAt(time) }
-            if (moving)
-                key(current.daytime) {
-                    val position by
-                        animateFloatAsState(current.progress, tween(900), label = "Sky position")
-                    current.copy(progress = position)
-                }
-            else current
-        } else null
+    SkyBackdrop(rememberSky())
     val accent = settings.accent
     val base = tones[accent]
     fun tone(orig: Color, b: Float) =
@@ -52,22 +40,6 @@ fun BoxScope.Garden(daily: Boolean = false) {
     Canvas(Modifier.matchParentSize()) {
         val w = size.width
         val h = size.height
-        if (sky != null) drawDailySky(sky, base)
-        else {
-            drawRect(
-                Brush.verticalGradient(
-                    listOf(tone(Color(0xff073e3a), -.53f), tone(Color(0xff126658), -.07f))
-                )
-            )
-            drawCircle(gold, w * .048f, Offset(.15f * w, .74f * h))
-            for (i in 1..29) {
-                drawCircle(
-                    gold.copy(alpha = .32f),
-                    if (i % 3 == 0) 1.1.dp.toPx() else .6.dp.toPx(),
-                    Offset(w * ((i * 31) % 100) / 100, h * ((i * 13) % 87) / 100),
-                )
-            }
-        }
         for (i in 0..2) {
             val path =
                 Path().apply {
@@ -95,16 +67,7 @@ fun BoxScope.Garden(daily: Boolean = false) {
             )
         }
     }
-    val wind =
-        if (moving) {
-            rememberInfiniteTransition(label = "Breeze")
-                .animateFloat(
-                    initialValue = 0f,
-                    targetValue = 2f * PI.toFloat(),
-                    animationSpec = infiniteRepeatable(tween(5600, easing = LinearEasing)),
-                    label = "Cypresses",
-                )
-        } else null
+    val wind = rememberBreeze()
     Spacer(
         Modifier.matchParentSize().graphicsLayer().drawWithCache {
             val h = size.height
@@ -176,7 +139,7 @@ fun ReaderModel.Home() {
         if (verse != null)
             item {
                 Box(Modifier.fillMaxWidth().clip(soft).clickable { read(verse.ref, 0) }) {
-                    Garden(daily = true)
+                    Garden()
                     Column(
                         Modifier.fillMaxWidth()
                             .padding(32.dp, 43.dp, 32.dp, if (festival.hasScene) 88.dp else 48.dp),
@@ -199,28 +162,8 @@ fun ReaderModel.Home() {
             }
         item {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                listOf(tr("فال حافظ", "Hafez"), tr("شعر تصادفی", "Random poem")).forEachIndexed {
-                    i,
-                    t ->
-                    Row(
-                        Modifier.weight(1f)
-                            .heightIn(min = 66.dp)
-                            .clip(RoundedCornerShape(20.dp))
-                            .background(if (i == 0) cs.secondaryContainer else cs.surfaceContainer)
-                            .clickable { if (i == 0) root(Tab.Fortune) else random() }
-                            .padding(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center,
-                    ) {
-                        Icon(
-                            if (i == 0) Icons.Outlined.AutoAwesome else Icons.Outlined.Shuffle,
-                            null,
-                            tint = cs.primary,
-                        )
-                        Spacer(Modifier.width(8.dp))
-                        Label(t, 14, cs.primary, true)
-                    }
-                }
+                HomeShortcut(fortune = true)
+                HomeShortcut(fortune = false)
             }
         }
         item { Section(tr("شاعران", "Poets"), tr("همهٔ شاعران", "View all")) { root(Tab.Library) } }

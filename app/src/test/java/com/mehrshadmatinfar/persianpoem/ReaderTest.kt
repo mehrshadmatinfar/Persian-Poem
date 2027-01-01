@@ -341,8 +341,26 @@ class ReaderTest {
         }
         val m = readyModel()
         rule.runOnIdle { m.root(Tab.Fortune) }
+        for ((instant, scene) in
+            listOf(
+                "2026-03-22T12:00+03:30" to "Spring",
+                "2026-03-17T17:55+03:30" to "Fire",
+                "2025-12-19T00:00+03:30" to "Yalda",
+                "2024-04-24T00:00+03:30" to "Full",
+            )) {
+            val time = java.time.ZonedDateTime.parse(instant)
+            rule.runOnIdle { m.refreshDay(now = time) }
+            rule.runOnIdle { assertEquals(festivalOn(time.toLocalDate()), m.festival) }
+            rule.onNodeWithText("فال‌های پیشین").assertIsDisplayed()
+            capture("garden$scene")
+        }
         rule.onNodeWithText("انار").assertDoesNotExist()
         rule.onNodeWithContentDescription("دیوان حافظ").assertExists()
+        rule.onNodeWithText("فال‌های پیشین").performClick()
+        rule.runOnIdle {
+            assertEquals(Tab.Saved, m.page.tab)
+            assertEquals(4, m.savedTab)
+        }
     }
 
     @Test
@@ -657,9 +675,97 @@ class ReaderTest {
     }
 
     @Test
+    @Config(qualifiers = "fa-rIR-w360dp-h640dp-xxhdpi")
+    fun gardenAndSourceDetails() {
+        val m = readyModel()
+        rule.runOnIdle {
+            m.refreshDay(now = java.time.ZonedDateTime.parse("2024-04-12T02:25+03:30"))
+            m.root(Tab.Fortune)
+        }
+        capture("fortuneNight")
+        rule.onNodeWithText("فال‌های پیشین").assertIsDisplayed()
+        rule.onNodeWithContentDescription("دربارهٔ فال و تفسیر").performClick()
+        rule.onNodeWithText("تعبیر سنتی").performClick()
+        rule.onNodeWithText("بستن").performClick()
+        rule.runOnIdle {
+            assertTrue(m.settings.traditional)
+            m.read("hafez:2130")
+        }
+        val original = m.library.poem("hafez:2130")!!
+        val other = m.library.poem("hafez:2130", traditional = true)!!
+        waitForUi(8000) {
+            rule.onAllNodesWithContentDescription("تصویر شعر").fetchSemanticsNodes().isNotEmpty()
+        }
+        val reader = rule.onNode(hasScrollToIndexAction())
+        reader.performScrollToNode(hasText(other.summary))
+        reader.performScrollToNode(hasText("مشخصات و منبع"))
+        rule.onNodeWithText("مشخصات و منبع").performClick()
+        rule.onNodeWithText("تفسیر گنجور").performClick()
+        rule.onNodeWithText("بستن").performClick()
+        rule.runOnIdle { assertFalse(m.settings.traditional) }
+        reader.performScrollToNode(hasText(original.summary))
+        rule.onNodeWithText(original.summary).assertIsDisplayed()
+        reader.performScrollToNode(hasText("تصویر فال", substring = true))
+        rule.onNodeWithText("تصویر فال", substring = true).performClick()
+        for (skin in listOf("انار آبرنگی", "باغ حافظیه", "کاشی‌کاری")) {
+            rule.onNodeWithText(skin).performScrollTo().performClick()
+            waitForUi(8000) {
+                rule
+                    .onAllNodesWithContentDescription("پیش‌نمایش")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+        }
+    }
+
+    @Test
+    fun homeShortcutsWaitForRelease() {
+        val m = readyModel()
+        val fal = rule.onNode(hasText("فال حافظ") and hasClickAction() and !isSelectable())
+        val random = rule.onNodeWithText("شعر تصادفی")
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        try {
+            random.performTouchInput { down(center) }
+            rule.mainClock.advanceTimeBy(1800)
+            assertEquals(Tab.Home, m.page.tab)
+            random.performTouchInput { cancel() }
+            rule.mainClock.advanceTimeBy(350)
+            assertEquals(Tab.Home, m.page.tab)
+            fal.performTouchInput { down(center) }
+            rule.mainClock.advanceTimeBy(2400)
+            assertEquals(Tab.Home, m.page.tab)
+            fal.performTouchInput { up() }
+            rule.mainClock.advanceTimeBy(600)
+            assertEquals(Tab.Fortune, m.page.tab)
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+        rule.runOnIdle { m.root(Tab.Home) }
+        random.performTouchInput { longClick(durationMillis = 1600) }
+        waitForUi(8000) { m.page.tab == Tab.Reader }
+        rule.runOnIdle { m.root(Tab.Home) }
+        rule.waitForIdle()
+        rule.mainClock.autoAdvance = false
+        try {
+            rule.onNodeWithContentDescription("تنظیمات").performClick()
+            rule.mainClock.advanceTimeBy(75)
+            assertEquals(Tab.Home, m.page.tab)
+            rule.mainClock.advanceTimeBy(450)
+            assertEquals(Tab.Settings, m.page.tab)
+        } finally {
+            rule.mainClock.autoAdvance = true
+        }
+    }
+
+    @Test
     fun holdingDivan() {
         val m = readyModel()
-        rule.runOnIdle { m.root(Tab.Fortune) }
+        rule.runOnIdle {
+            m.refreshDay(now = java.time.ZonedDateTime.parse("2024-04-12T02:25+03:30"))
+            m.root(Tab.Fortune)
+        }
+        capture("garden")
         val button = rule.onNodeWithContentDescription("دیوان حافظ")
         button.assertExists()
         rule.mainClock.autoAdvance = false
@@ -799,8 +905,11 @@ class ReaderTest {
         val all =
             if (System.getenv("CHECK_ALL_FAL") == "1") m.ghazals.map { m.library.poem(it.ref)!! }
             else listOf(p)
-        for (font in 0..2) all.forEachIndexed { i, poem ->
-            val design = falDesign(i % 7).copy(font = font)
+        val presets =
+            (0..2).map { font -> { i: Int -> falDesign(i % 7).copy(font = font) } } +
+                listOf({ i: Int -> falDesign(7 + i % 3) })
+        for (preset in presets) all.forEachIndexed { i, poem ->
+            val design = preset(i)
             val card = VerseCard(c, design, poem.verses, "حافظ", null, poem)
             assertEquals(1, card.count)
             val parts = mutableListOf<String>()
@@ -821,7 +930,8 @@ class ReaderTest {
                     val right = x + layout.getLineRight(0)
                     val width = design.width.toFloat()
                     when {
-                        iLine >= lines.size - 2 -> assertEquals(width, left + right, 1f)
+                        design.paper != null || iLine >= lines.size - 2 ->
+                            assertEquals(width, left + right, 1f)
                         iLine % 2 == 0 -> assertEquals(width * .91f, right, 1f)
                         else -> assertEquals(width * .09f, left, 1f)
                     }
@@ -847,6 +957,16 @@ class ReaderTest {
             VerseCard(c, themed, p.verses, "حافظ", null, p).svg(0, output)
             assertTrue(output.toString("UTF-8").contains(motif.path))
         }
+        Paper.entries.forEachIndexed { i, paper ->
+            val preset = Design.decode(falDesign(7 + i).json())
+            assertEquals(paper, preset.paper)
+            assertFalse(preset.frame)
+            val output = java.io.ByteArrayOutputStream()
+            VerseCard(c, preset, p.verses, "حافظ", null, p).svg(0, output)
+            val content = output.toString("UTF-8")
+            assertTrue(content.contains("data:image/png;base64,"))
+            assertTrue(content.contains(p.summaryTitle))
+        }
         val design = falDesign().copy(signature = "test <&>")
         val card = VerseCard(c, design, p.verses, "حافظ", null, p)
         val svg = java.io.ByteArrayOutputStream()
@@ -863,7 +983,7 @@ class ReaderTest {
         System.getenv("READER_SNAPSHOTS")?.let { dir ->
             File(dir, "sample.svg").writeBytes(svg.toByteArray())
             File(dir, "sample.pdf").writeBytes(pdf.toByteArray())
-            repeat(7) { i ->
+            repeat(10) { i ->
                 val bitmap = VerseCard(c, falDesign(i), p.verses, "حافظ", null, p).bitmap(0)
                 File(dir, "fal$i.png").outputStream().use {
                     bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)

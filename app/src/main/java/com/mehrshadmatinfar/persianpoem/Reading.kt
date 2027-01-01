@@ -342,33 +342,40 @@ fun ReaderModel.Read(page: Page) {
         AlertDialog(
             { info = false },
             text = {
-                SelectionContainer {
-                    Column(Modifier.verticalScroll(rememberScrollState())) {
-                        Label(poet.name + " · " + p.book, 17, bold = true)
-                        Label(p.title)
-                        if (p.url.startsWith("/")) {
-                            Label("ganjoor.net" + p.url, 13, cs.primary)
-                            Label("CC BY-NC-SA 4.0", 13)
-                        } else
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    if (p.key == "hafez" && p.url.startsWith("/hafez/ghazal/")) {
+                        Label(tr("تفسیر فال حافظ", "Hafez commentary"), 17, bold = true)
+                        CommentaryChoices()
+                        HorizontalDivider(Modifier.padding(vertical = 14.dp))
+                    }
+                    SelectionContainer {
+                        Column {
+                            Label(poet.name + " · " + p.book, 17, bold = true)
+                            Label(p.title)
+                            if (p.url.startsWith("/")) {
+                                Label("ganjoor.net" + p.url, 13, cs.primary)
+                                Label("CC BY-NC-SA 4.0", 13)
+                            } else
+                                Label(
+                                    tr("مجموعهٔ گنجور رومیزی", "Desktop Ganjoor collection"),
+                                    13,
+                                    cs.primary,
+                                )
+                            if (p.traditional)
+                                Label(
+                                    "HafezFaalDatabase · Mahmoud Eskandari · GPL-3.0",
+                                    13,
+                                    cs.primary,
+                                )
                             Label(
-                                tr("مجموعهٔ گنجور رومیزی", "Desktop Ganjoor collection"),
-                                13,
-                                cs.primary,
+                                tr(
+                                    "برای افزودن یادداشت، نشانک یا علاقه‌مندی به یک بیت، آن را لمس کنید. با کشیدن انگشت به چپ یا راست بین شعرها حرکت کنید.",
+                                    "Tap a verse to add notes, bookmarks or favorites. Swipe horizontally to turn pages.",
+                                ),
+                                14,
+                                cs.onSurfaceVariant,
                             )
-                        if (p.traditional)
-                            Label(
-                                "HafezFaalDatabase · Mahmoud Eskandari · GPL-3.0",
-                                13,
-                                cs.primary,
-                            )
-                        Label(
-                            tr(
-                                "برای افزودن یادداشت، نشانک یا علاقه‌مندی به یک بیت، آن را لمس کنید. با کشیدن انگشت به چپ یا راست بین شعرها حرکت کنید.",
-                                "Tap a verse to add notes, bookmarks or favorites. Swipe horizontally to turn pages.",
-                            ),
-                            14,
-                            cs.onSurfaceVariant,
-                        )
+                        }
                     }
                 }
             },

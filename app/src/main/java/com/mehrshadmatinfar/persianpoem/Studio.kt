@@ -2,6 +2,7 @@ package com.mehrshadmatinfar.persianpoem
 
 import android.content.*
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.provider.MediaStore
@@ -22,11 +23,13 @@ import androidx.compose.ui.*
 import androidx.compose.ui.draw.*
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.*
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.*
 import androidx.compose.ui.window.*
 import androidx.core.content.FileProvider
+import androidx.core.graphics.toColorInt
 import java.io.*
 import kotlin.math.*
 import kotlinx.coroutines.*
@@ -53,7 +56,8 @@ private val falColors =
     )
 
 fun falDesign(index: Int = 5): Design {
-    val colors = falColors[index]
+    val paper = Paper.entries.getOrNull(index - falColors.size)
+    val colors = if (paper == null) falColors[index] else listOf("#FFF9EF", "#FAF2DF", "#221916")
     return Design(
         width = 1440,
         height = 2560,
@@ -61,15 +65,103 @@ fun falDesign(index: Int = 5): Design {
         end = colors[1],
         ink = colors[2],
         fortune = true,
-        frame = index != 3 && index != 6,
-        ornament = when (index) {
-            4 -> Ornament.Pomegranate
-            5 -> Ornament.Hafez
-            else -> Ornament.None
-        },
-        spacing = 1.04f,
+        paper = paper,
+        mode = if (paper == null) 1 else 0,
+        font = if (paper == null) 0 else 1,
+        frame = paper == null && index != 3 && index != 6,
+        ornament =
+            when (index) {
+                4 -> Ornament.Pomegranate
+                5 -> Ornament.Hafez
+                else -> Ornament.None
+            },
+        spacing = if (paper == null) 1.04f else 1f,
         author = false,
     )
+}
+
+@Composable
+private fun ReaderModel.FortunePresets(design: Design, choose: (Design) -> Unit) {
+    val context = LocalContext.current
+    val names =
+        if (settings.en)
+            listOf(
+                "Ivory",
+                "Jade",
+                "Indigo",
+                "Rose",
+                "Pomegranate",
+                "Hafez",
+                "Parchment",
+                "Watercolor",
+                "Hafezieh",
+                "Tilework",
+            )
+        else
+            listOf(
+                "عاجی",
+                "یشم",
+                "لاجورد",
+                "گلبرگ",
+                "انار",
+                "حافظ",
+                "کاغذی",
+                "انار آبرنگی",
+                "باغ حافظیه",
+                "کاشی‌کاری",
+            )
+    Row(
+        Modifier.horizontalScroll(rememberScrollState()),
+        horizontalArrangement = Arrangement.spacedBy(7.dp),
+    ) {
+        listOf(5, 7, 8, 9, 0, 1, 2, 3, 4, 6).forEach { i ->
+            val preset = remember(i) { falDesign(i) }
+            val shape = RoundedCornerShape(12.dp)
+            val selected = design.fortune && design.paper == preset.paper && design.bg == preset.bg
+            Box(
+                Modifier.widthIn(min = 78.dp)
+                    .heightIn(min = 64.dp)
+                    .clip(shape)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(preset.bg, preset.end).map { Color(it.toColorInt()) }
+                        )
+                    )
+                    .border(
+                        if (selected) 2.dp else 1.dp,
+                        if (selected) cs.primary else cs.outlineVariant,
+                        shape,
+                    )
+                    .clickable { choose(preset) },
+                contentAlignment = Alignment.Center,
+            ) {
+                preset.paper?.let { paper ->
+                    val art =
+                        remember(paper) {
+                            BitmapFactory.decodeResource(
+                                    context.resources,
+                                    paper.artwork,
+                                    BitmapFactory.Options().apply { inSampleSize = 8 },
+                                )
+                                .asImageBitmap()
+                        }
+                    Image(
+                        art,
+                        null,
+                        Modifier.matchParentSize().padding(2.dp).clip(shape),
+                        contentScale = ContentScale.FillBounds,
+                    )
+                }
+                Label(
+                    names[i],
+                    13,
+                    Color(preset.ink.toColorInt()),
+                    true,
+                    Modifier.padding(8.dp),
+                )
+            }
+        }
+    }
 }
 
 private fun Design.mime() =
@@ -236,7 +328,7 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                         Intent.FLAG_GRANT_READ_URI_PERMISSION,
                     )
                 }
-                set(d.copy(photo = uri.toString(), mode = 2))
+                set(d.copy(photo = uri.toString(), mode = 2, paper = null))
             }
         }
     LaunchedEffect(d.photo) {
@@ -440,48 +532,16 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                         current = 0
                                         set(d.copy(fortune = it))
                                     }
-                                    val falNames =
-                                        if (settings.en) listOf("Ivory", "Jade", "Indigo", "Rose", "Pomegranate", "Hafez", "Parchment")
-                                        else listOf("عاجی", "یشم", "لاجورد", "گلبرگ", "انار", "حافظ", "کاغذی")
-                                    Row(
-                                        Modifier.horizontalScroll(rememberScrollState()),
-                                        horizontalArrangement = Arrangement.spacedBy(7.dp),
-                                    ) {
-                                        listOf(5, 0, 1, 2, 3, 4, 6).forEach { i ->
-                                            val colors = falColors[i]
-                                            Box(
-                                                Modifier.clip(RoundedCornerShape(12.dp))
-                                                    .background(
-                                                        Color(
-                                                            android.graphics.Color.parseColor(
-                                                                colors[0]
-                                                            )
-                                                        )
-                                                    )
-                                                    .clickable {
-                                                        all = true
-                                                        current = 0
-                                                        set(
-                                                            falDesign(i)
-                                                                .copy(
-                                                                    document = d.document,
-                                                                    jpeg = d.jpeg,
-                                                                    signature = d.signature,
-                                                                )
-                                                        )
-                                                    }
-                                                    .padding(horizontal = 13.dp, vertical = 9.dp)
-                                            ) {
-                                                Label(
-                                                    falNames[i],
-                                                    14,
-                                                    Color(
-                                                        android.graphics.Color.parseColor(colors[2])
-                                                    ),
-                                                    true,
-                                                )
-                                            }
-                                        }
+                                    FortunePresets(d) { preset ->
+                                        all = true
+                                        current = 0
+                                        set(
+                                            preset.copy(
+                                                document = d.document,
+                                                jpeg = d.jpeg,
+                                                signature = d.signature,
+                                            )
+                                        )
                                     }
                                 }
                                 Label(tr("قالب‌های آماده", "Presets"), 14, bold = true)
@@ -502,6 +562,7 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                                             end = colors[1],
                                                             ink = colors[2],
                                                             mode = 1,
+                                                            paper = null,
                                                             frame = i % 3 != 1,
                                                             font = if (i % 3 == 1) 2 else 0,
                                                         )
@@ -555,13 +616,14 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                 Tune(tr("فاصلهٔ بیت‌ها", "Verse spacing"), d.gap, 0f..2f) {
                                     set(d.copy(gap = it))
                                 }
-                                if (!isFal) ChoiceRow(
-                                    if (settings.en) listOf("Center", "Right", "Left")
-                                    else listOf("وسط", "راست", "چپ"),
-                                    d.align,
-                                ) {
-                                    set(d.copy(align = it))
-                                }
+                                if (!isFal)
+                                    ChoiceRow(
+                                        if (settings.en) listOf("Center", "Right", "Left")
+                                        else listOf("وسط", "راست", "چپ"),
+                                        d.align,
+                                    ) {
+                                        set(d.copy(align = it))
+                                    }
                                 Toggle(tr("سایه", "Shadow"), d.shadow) { set(d.copy(shadow = it)) }
                                 Toggle(tr("ضخیم", "Bold"), d.bold) { set(d.copy(bold = it)) }
                             }
@@ -569,10 +631,17 @@ fun ReaderModel.Studio(p: Poem, selected: Int, close: () -> Unit) {
                                 ChoiceRow(
                                     if (settings.en) listOf("Solid", "Gradient", "Photo", "Clear")
                                     else listOf("تک‌رنگ", "گرادیان", "عکس", "شفاف"),
-                                    d.mode,
+                                    if (d.paper == null) d.mode else -1,
                                 ) {
                                     if (it == 2) open.launch(arrayOf("image/*"))
-                                    else set(d.copy(mode = it, jpeg = it != 3 && d.jpeg))
+                                    else
+                                        set(
+                                            d.copy(
+                                                mode = it,
+                                                paper = null,
+                                                jpeg = it != 3 && d.jpeg,
+                                            )
+                                        )
                                 }
                                 if (d.mode != 3)
                                     Hex(tr("رنگ زمینه", "Background"), d.bg) {
